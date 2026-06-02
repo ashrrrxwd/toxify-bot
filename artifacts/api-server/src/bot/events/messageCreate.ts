@@ -3,7 +3,7 @@ import { buildLandingEmbed, helpSelectMenu } from "../commands/prefix/help.js";
 import { getGuildSettings, setGuildSettings, addXP, isOnXPCooldown, setXPCooldown, logMessage, getCustomCommand, getLevelUpCaseRewards, addCase, getCaseTypeById, trackSpam } from "../store.js";
 import { handleBan, handleKick, handleMute, handleUnmute, handleWarn, handleWarnings, handlePurge, handleUnban, handleSlowmode, handleLock, handleUnlock, handleSoftban, handleTempban, handleNick, handleDehoist, handleNuke, handleHide, handleUnhide, handleImute, handleIunmute, handleVcmute, handleVcunmute, handleVcdeafen, handleVcundeafen, handleVckick, handleStrip, handleRoleall, handleUnroleall, handleBanlist, handleLockdown, handleUnlockdown } from "../commands/prefix/mod.js";
 import { handleBalance, handleDaily, handleWork, handleDeposit, handleWithdraw, handleRob, handleLeaderboard, handleGive, handleShop, handleBuy, handleInventory, handleBlackjack } from "../commands/prefix/eco.js";
-import { handleCoinflip, handleSlots, handle8ball, handleRPS, handlePP, handleIQ, handleGay, handleShip, handleRate, handleMock, handleReverse, handleUWU, handleClap, handleJoke, handleFact, handleWYR, handleTruth, handleDare } from "../commands/prefix/fun.js";
+import { handleCoinflip, handleSlots, handle8ball, handleRPS, handlePP, handleIQ, handleIP, handleGay, handleShip, handleRate, handleMock, handleReverse, handleUWU, handleClap, handleJoke, handleFact, handleWYR, handleTruth, handleDare } from "../commands/prefix/fun.js";
 import { handleRank, handleXPLeaderboard } from "../commands/prefix/level.js";
 import { handleUserStats, handleServerStats } from "../commands/prefix/stats.js";
 import { handleGiveawayStart, handleGiveawayEnd, handleGiveawayReroll, handleGiveawayList } from "../commands/prefix/giveaway.js";
@@ -198,6 +198,7 @@ export const event = {
         case "rps": case "rockpaperscissors": await handleRPS(message, args); break;
         case "pp":                        await handlePP(message, args); break;
         case "iq":                        await handleIQ(message, args); break;
+        case "ip":                        await handleIP(message, args); break;
         case "gay":                       await handleGay(message, args); break;
         case "ship":                      await handleShip(message, args); break;
         case "rate":                      await handleRate(message, args); break;

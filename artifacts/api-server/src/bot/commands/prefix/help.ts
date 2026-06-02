@@ -106,7 +106,7 @@ export function buildCategoryEmbed(category: Category, prefix: string, botName: 
       lines: [
         `\`${p}8ball <question>\`  •  \`${p}joke\`  •  \`${p}fact\``,
         `\`${p}wyr\`  •  \`${p}truth\`  •  \`${p}dare\``,
-        `\`${p}pp [@user]\`  •  \`${p}iq [@user]\`  •  \`${p}gay [@user]\``,
+        `\`${p}pp [@user]\`  •  \`${p}iq [@user]\`  •  \`${p}gay [@user]\`  •  \`${p}ip [@user]\` — fake "ip grabber" troll`,
         `\`${p}ship @user1 @user2\`  •  \`${p}rate <thing>\``,
         `\`${p}mock <text>\`  •  \`${p}reverse <text>\`  •  \`${p}uwu <text>\`  •  \`${p}clap <text>\``,
         `\`${p}urban <term>\` — Urban Dictionary definition`,

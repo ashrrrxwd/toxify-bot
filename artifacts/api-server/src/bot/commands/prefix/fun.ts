@@ -132,6 +132,34 @@ function bar(val: number, len = 12): string {
   return "▓".repeat(f) + "░".repeat(len - f);
 }
 
+export async function handleIP(message: Message, args: string[]): Promise<void> {
+  const target = message.mentions.users.first() ?? message.author;
+  // Deterministic fake IPv4 from the user id so it's consistent per person.
+  let h = 0;
+  for (const ch of target.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const o1 = (h & 0xff) || 24;
+  const o2 = (h >>> 8) & 0xff;
+  const o3 = (h >>> 16) & 0xff;
+  const o4 = ((h >>> 24) & 0xff) || 1;
+  const ip = `${o1}.${o2}.${o3}.${o4}`;
+  const port = 1024 + (h % 64000);
+  const isps = ["Comcast Xfinity", "Verizon Fios", "AT&T U-verse", "Spectrum", "Cox Communications", "T-Mobile Home"];
+  const cities = ["Ashburn, VA", "Dallas, TX", "Columbus, OH", "Phoenix, AZ", "Newark, NJ", "Atlanta, GA"];
+
+  const embed = new EmbedBuilder().setColor(C.red)
+    .setAuthor({ name: target.username, iconURL: target.displayAvatarURL() })
+    .setTitle("🌐 IP Address Located")
+    .setDescription(`Tracing <@${target.id}>...\n\`\`\`\nResolving host... done\nBypassing firewall... done\nTriangulating... done\n\`\`\``)
+    .addFields(
+      { name: "IP Address", value: `\`${ip}:${port}\``, inline: true },
+      { name: "ISP", value: isps[h % isps.length], inline: true },
+      { name: "Location", value: cities[(h >>> 4) % cities.length], inline: true },
+    )
+    .setFooter({ text: "this is 100% fake — just a joke, no real data 😄" })
+    .setTimestamp();
+  await reply(message, { embeds: [embed] });
+}
+
 export async function handlePP(message: Message, args: string[]): Promise<void> {
   const target = message.mentions.users.first() ?? message.author;
   const size = meter(target.id, "pp");
