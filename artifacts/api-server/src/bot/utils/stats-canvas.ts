@@ -403,7 +403,7 @@ export async function generateStatsCard(d: StatsCardData): Promise<Buffer> {
 
   // Bot name right-aligned
   ctx.fillStyle = C.blue;
-  const brandText = "Powered by /spite";
+  const brandText = "Powered by /toxify";
   const brandW = ctx.measureText(brandText).width;
   ctx.font = "bold 12px 'DejaVu Sans'";
   ctx.fillStyle = C.blueLight;

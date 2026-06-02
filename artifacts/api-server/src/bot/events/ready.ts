@@ -8,7 +8,7 @@ const STATUSES: { name: (guilds: number, users: number) => string; type: Activit
   { name: (g) => `over ${g} servers`,       type: ActivityType.Watching  },
   { name: () => `,help`,                     type: ActivityType.Listening },
   { name: (_, u) => `${u} members`,         type: ActivityType.Watching  },
-  { name: () => `spite`,                     type: ActivityType.Playing   },
+  { name: () => `toxify`,                    type: ActivityType.Playing   },
   { name: (g) => `,help  •  ${g} guilds`,   type: ActivityType.Listening },
 ];
 
