@@ -1,14 +1,15 @@
 import { Events, Client, ActivityType } from "discord.js";
 import { logger } from "../../lib/logger.js";
 
-const STATUSES = [
-  { name: (n: number) => `,help  •  ${n} servers`, type: ActivityType.Watching },
-  { name: () => "bleed.bot", type: ActivityType.Listening },
-  { name: (n: number) => `over ${n} servers`, type: ActivityType.Watching },
-  { name: () => ",help", type: ActivityType.Listening },
+const STATUSES: { name: (guilds: number, users: number) => string; type: ActivityType }[] = [
+  { name: (g) => `over ${g} servers`,   type: ActivityType.Watching  },
+  { name: () => `,help`,                 type: ActivityType.Listening },
+  { name: (_, u) => `${u} members`,     type: ActivityType.Watching  },
+  { name: () => `spite`,                 type: ActivityType.Playing   },
+  { name: (g) => `,help  •  ${g} guilds`, type: ActivityType.Listening },
 ];
 
-let statusIndex = 0;
+let idx = 0;
 
 export const event = {
   name: Events.ClientReady,
@@ -17,13 +18,11 @@ export const event = {
     logger.info(`Logged in as ${client.user?.tag}`);
 
     const rotate = () => {
-      const s = STATUSES[statusIndex % STATUSES.length];
-      const guildCount = client.guilds.cache.size;
-      client.user?.setPresence({
-        activities: [{ name: s.name(guildCount), type: s.type }],
-        status: "dnd",
-      });
-      statusIndex++;
+      const s = STATUSES[idx % STATUSES.length];
+      const g = client.guilds.cache.size;
+      const u = client.guilds.cache.reduce((n, guild) => n + guild.memberCount, 0);
+      client.user?.setPresence({ activities: [{ name: s.name(g, u), type: s.type }], status: "dnd" });
+      idx++;
     };
 
     rotate();

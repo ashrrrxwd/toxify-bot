@@ -228,6 +228,19 @@ export function getMessageRank(userId: string, guildId: string): number {
   return rank;
 }
 
+export function getTopMessageUsers(guildId: string, limit = 10): { userId: string; count: number }[] {
+  const seen = new Map<string, number>();
+  messageLogs.forEach((_, key) => {
+    if (!key.startsWith(guildId + ":")) return;
+    const uid = key.slice(guildId.length + 1);
+    seen.set(uid, getMessageStats(uid, guildId).day14);
+  });
+  return [...seen.entries()]
+    .map(([userId, count]) => ({ userId, count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, limit);
+}
+
 // ── Voice Stats ────────────────────────────────────────────────────────────
 
 export function voiceJoin(userId: string, guildId: string, channelId: string): void {

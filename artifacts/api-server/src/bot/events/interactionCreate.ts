@@ -1,23 +1,29 @@
 import {
-  Events,
-  Interaction,
-  ModalBuilder,
-  TextInputBuilder,
-  TextInputStyle,
-  ActionRowBuilder,
-  StringSelectMenuBuilder,
-  ButtonInteraction,
-  VoiceChannel,
+  Events, Interaction, ModalBuilder, TextInputBuilder, TextInputStyle,
+  ActionRowBuilder, StringSelectMenuBuilder, ButtonInteraction, VoiceChannel,
+  EmbedBuilder, ButtonBuilder, ButtonStyle, AttachmentBuilder,
 } from "discord.js";
 import { execute as executeCommands } from "../commands/slash/commands.js";
-import { getVoicemasterOwner, getBJGame, deleteBJGame, setEconomyUser, getEconomyUser } from "../store.js";
+import {
+  getVoicemasterOwner, getBJGame, deleteBJGame, setEconomyUser, getEconomyUser,
+  getTopUsers, getMessageStats, getVoiceStats, getUserXP, getXpProgress,
+  getMessageRank, getVoiceRank, getMessageDailyHistory, getVoiceDailyHistory,
+} from "../store.js";
 import { handleTTTButton } from "../commands/prefix/tictactoe.js";
+import {
+  statsRow, buildMessagesEmbed, buildVoiceEmbed, buildLBEmbed, buildOverviewEmbed, fmtVoice,
+} from "../commands/prefix/stats.js";
+import { buildBalanceEmbed, balanceRow } from "../commands/prefix/eco.js";
+import { generateStatsCard, StatsCardData } from "../utils/stats-canvas.js";
+import { endGiveaway } from "../commands/utility/giveaway.js";
+import { findGiveawayByMessageId, getXPLeaderboard } from "../store.js";
+import { getClient } from "../client.js";
 import { logger } from "../../lib/logger.js";
 
-// ── Blackjack helpers ──────────────────────────────────────────────────────
+// ── Blackjack helpers ─────────────────────────────────────────────────────
 
 function cardValue(card: string): number {
-  const rank = card.replace(/[♠️♥️♦️♣️]/g, "").trim();
+  const rank = card.replace(/[♠♥♦♣]/g, "").trim();
   if (["J","Q","K"].includes(rank)) return 10;
   if (rank === "A") return 11;
   return parseInt(rank);
@@ -30,41 +36,287 @@ function handTotal(hand: string[]): number {
   return total;
 }
 
-import { EmbedBuilder, ButtonBuilder, ButtonStyle } from "discord.js";
-
 function bjEmbed(playerHand: string[], dealerHand: string[], bet: number, status: string, color: number, showDealer = false): EmbedBuilder {
-  return new EmbedBuilder().setColor(color).setTitle("🃏 Blackjack")
+  return new EmbedBuilder().setColor(color)
+    .setTitle("blackjack")
     .addFields(
-      { name: `Your Hand (${handTotal(playerHand)})`, value: playerHand.join(" "), inline: false },
-      { name: `Dealer's Hand${showDealer ? ` (${handTotal(dealerHand)})` : ""}`, value: showDealer ? dealerHand.join(" ") : `${dealerHand[0]} 🂠`, inline: false }
-    ).setDescription(status).setFooter({ text: `Bet: ${bet.toLocaleString()} coins` }).setTimestamp();
+      { name: `your hand  (${handTotal(playerHand)})`,    value: `\`${playerHand.join("  ")}\``,                                        inline: false },
+      { name: `dealer's hand${showDealer ? `  (${handTotal(dealerHand)})` : ""}`, value: showDealer ? `\`${dealerHand.join("  ")}\`` : `\`${dealerHand[0]}  ??\``, inline: false }
+    ).setDescription(status).setFooter({ text: `bet: ${bet.toLocaleString()} coins` }).setTimestamp();
 }
 
 const bjRow = new ActionRowBuilder<ButtonBuilder>().addComponents(
-  new ButtonBuilder().setCustomId("bj_hit").setLabel("Hit").setStyle(ButtonStyle.Primary).setEmoji("🃏"),
-  new ButtonBuilder().setCustomId("bj_stand").setLabel("Stand").setStyle(ButtonStyle.Secondary).setEmoji("✋"),
+  new ButtonBuilder().setCustomId("bj_hit").setLabel("Hit").setStyle(ButtonStyle.Primary),
+  new ButtonBuilder().setCustomId("bj_stand").setLabel("Stand").setStyle(ButtonStyle.Secondary),
 );
-
 const bjDisabled = new ActionRowBuilder<ButtonBuilder>().addComponents(
-  new ButtonBuilder().setCustomId("bj_hit").setLabel("Hit").setStyle(ButtonStyle.Primary).setEmoji("🃏").setDisabled(true),
-  new ButtonBuilder().setCustomId("bj_stand").setLabel("Stand").setStyle(ButtonStyle.Secondary).setEmoji("✋").setDisabled(true),
+  new ButtonBuilder().setCustomId("bj_hit").setLabel("Hit").setStyle(ButtonStyle.Primary).setDisabled(true),
+  new ButtonBuilder().setCustomId("bj_stand").setLabel("Stand").setStyle(ButtonStyle.Secondary).setDisabled(true),
 );
 
-// ── Main handler ───────────────────────────────────────────────────────────
+// ── Stats button handler ──────────────────────────────────────────────────
+
+async function handleStatsButton(interaction: ButtonInteraction): Promise<void> {
+  const parts = interaction.customId.split("_");   // ["stats","ov","userId:guildId"]
+  const type = parts[1];
+  const encoded = parts[2] ?? "";
+  const [rawUserId, rawGuildId] = encoded.split(":");
+  const guildId = rawGuildId ?? interaction.guildId ?? "";
+  const userId  = rawUserId === "0" ? "" : (rawUserId ?? "");
+
+  // Only the stats owner can navigate (except lb/srv which are server-wide)
+  if (userId && interaction.user.id !== userId) {
+    await interaction.reply({ content: "this isn't your stats panel.", ephemeral: true }); return;
+  }
+
+  const guild = interaction.guild;
+
+  if (type === "srv") {
+    if (!guild) { await interaction.reply({ content: "guild not found.", ephemeral: true }); return; }
+    await interaction.deferUpdate();
+    const owner = await guild.fetchOwner().catch(() => null);
+    const channels = guild.channels.cache;
+    const embed = new EmbedBuilder().setColor(0x2b2d31)
+      .setAuthor({ name: guild.name, iconURL: guild.iconURL({ size: 256 }) ?? undefined })
+      .setThumbnail(guild.iconURL({ size: 256 }) ?? null)
+      .addFields(
+        { name: "id",       value: guild.id,                                                                          inline: true },
+        { name: "owner",    value: owner ? owner.user.tag : "unknown",                                                inline: true },
+        { name: "created",  value: `<t:${Math.floor(guild.createdTimestamp / 1000)}:R>`,                              inline: true },
+        { name: "members",  value: guild.memberCount.toLocaleString(),                                                 inline: true },
+        { name: "channels", value: `${channels.filter((c) => c.type === 0).size} text  /  ${channels.filter((c) => c.type === 2).size} voice`, inline: true },
+        { name: "roles",    value: `${guild.roles.cache.size}`,                                                        inline: true },
+        { name: "boosts",   value: `level ${guild.premiumTier}  •  ${guild.premiumSubscriptionCount ?? 0} boosts`,    inline: true },
+      ).setTimestamp();
+    const row = userId ? statsRow(userId, guildId, "srv") : new ActionRowBuilder<ButtonBuilder>().addComponents(
+      new ButtonBuilder().setCustomId(`stats_srv_0:${guildId}`).setLabel("Server").setStyle(ButtonStyle.Primary),
+      new ButtonBuilder().setCustomId(`stats_lb_0:${guildId}`).setLabel("Msg Leaderboard").setStyle(ButtonStyle.Secondary),
+    );
+    await interaction.editReply({ embeds: [embed], files: [], components: [row] });
+    return;
+  }
+
+  if (type === "lb") {
+    await interaction.deferUpdate();
+    const embed = buildLBEmbed(guildId, (uid) => uid);
+    const row = userId ? statsRow(userId, guildId, "lb") : new ActionRowBuilder<ButtonBuilder>().addComponents(
+      new ButtonBuilder().setCustomId(`stats_srv_0:${guildId}`).setLabel("Server").setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder().setCustomId(`stats_lb_0:${guildId}`).setLabel("Msg Leaderboard").setStyle(ButtonStyle.Primary),
+    );
+    await interaction.editReply({ embeds: [embed], files: [], components: [row] });
+    return;
+  }
+
+  // User-specific views (ov, msg, vc)
+  if (!userId) { await interaction.reply({ content: "user context missing.", ephemeral: true }); return; }
+  const targetUser = await interaction.client.users.fetch(userId).catch(() => null);
+  if (!targetUser) { await interaction.reply({ content: "user not found.", ephemeral: true }); return; }
+
+  await interaction.deferUpdate();
+
+  const msgStats = getMessageStats(userId, guildId);
+  const voiceStats = getVoiceStats(userId, guildId);
+  const xpData = getUserXP(userId, guildId);
+  const { level, currentXp, neededXp } = getXpProgress(xpData.xp);
+  const msgRank = getMessageRank(userId, guildId);
+  const voiceRank = getVoiceRank(userId, guildId);
+  const msgHistory = getMessageDailyHistory(userId, guildId);
+  const voiceHistory = getVoiceDailyHistory(userId, guildId);
+  const row = statsRow(userId, guildId, type as "ov" | "msg" | "vc" | "lb" | "srv");
+
+  if (type === "msg") {
+    const embed = buildMessagesEmbed(userId, guildId, guild, targetUser, msgStats, msgHistory);
+    await interaction.editReply({ embeds: [embed], files: [], components: [row] });
+  } else if (type === "vc") {
+    const embed = buildVoiceEmbed(targetUser, voiceStats, voiceHistory);
+    await interaction.editReply({ embeds: [embed], files: [], components: [row] });
+  } else {
+    // Overview — try image, fallback to embed
+    try {
+      const member = await guild?.members.fetch(userId).catch(() => null);
+      const topChannels = msgStats.topChannels.map((c) => ({
+        name: guild?.channels.cache.get(c.channelId)?.name ?? c.channelId.slice(-4),
+        count: c.count,
+      }));
+      const cardData: StatsCardData = {
+        username: targetUser.username, discriminator: targetUser.discriminator,
+        avatarUrl: targetUser.displayAvatarURL({ extension: "png", size: 128 }),
+        createdAt: targetUser.createdAt, joinedAt: member?.joinedAt ?? null,
+        msgRank, voiceRank,
+        msgDay1: msgStats.day1, msgDay7: msgStats.day7, msgDay14: msgStats.day14,
+        voiceDay1Ms: voiceStats.day1, voiceDay7Ms: voiceStats.day7, voiceDay14Ms: voiceStats.day14,
+        topChannels, xpLevel: level, xpCurrent: currentXp, xpNeeded: neededXp,
+        msgHistory, voiceHistory,
+      };
+      const imageBuffer = await generateStatsCard(cardData);
+      const attachment = new AttachmentBuilder(imageBuffer, { name: "stats.png" });
+      await interaction.editReply({ files: [attachment], embeds: [], components: [row] });
+    } catch {
+      const embed = buildOverviewEmbed(targetUser, msgStats, voiceStats, xpData, level, currentXp, neededXp, msgRank, voiceRank);
+      await interaction.editReply({ embeds: [embed], files: [], components: [row] });
+    }
+  }
+}
+
+// ── Economy button handler ────────────────────────────────────────────────
+
+async function handleEcoButton(interaction: ButtonInteraction): Promise<void> {
+  const parts = interaction.customId.split("_");  // ["eco","dep","userId:guildId"]
+  const type = parts[1];
+  const encoded = parts[2] ?? "";
+  const [userId, guildId] = encoded.split(":");
+
+  if (interaction.user.id !== userId) {
+    await interaction.reply({ content: "this isn't your balance panel.", ephemeral: true }); return;
+  }
+
+  if (type === "shop") {
+    const { SHOP_ITEMS } = await import("../store.js");
+    const lines = SHOP_ITEMS.map((i) => `**${i.name}**  —  ${i.price.toLocaleString()} coins\n${i.description}`);
+    await interaction.reply({
+      embeds: [new EmbedBuilder().setColor(0xf0b132).setTitle("shop").setDescription(lines.join("\n\n")).setFooter({ text: "use ,buy <name> to purchase" }).setTimestamp()],
+      ephemeral: true,
+    });
+    return;
+  }
+
+  if (type === "lb") {
+    const top = getTopUsers(guildId, 10);
+    const lines = top.map((u, i) => `\`${String(i + 1).padStart(2)}\`  <@${u.userId}>  —  **${(u.balance + u.bank).toLocaleString()}**`);
+    await interaction.reply({
+      embeds: [new EmbedBuilder().setColor(0xf0b132).setTitle("economy leaderboard").setDescription(lines.length > 0 ? lines.join("\n") : "no data yet.").setTimestamp()],
+      ephemeral: false,
+    });
+    return;
+  }
+
+  await interaction.deferUpdate();
+  const eco = getEconomyUser(userId, guildId);
+  const target = await interaction.client.users.fetch(userId).catch(() => null);
+  if (!target) return;
+
+  if (type === "dep") {
+    if (eco.balance === 0) {
+      await interaction.followUp({ content: "nothing to deposit — wallet is empty.", ephemeral: true }); return;
+    }
+    setEconomyUser(userId, guildId, { bank: eco.bank + eco.balance, balance: 0 });
+    const updated = getEconomyUser(userId, guildId);
+    await interaction.editReply({ embeds: [buildBalanceEmbed(target, updated)], components: [balanceRow(userId, guildId)] });
+  } else if (type === "wit") {
+    if (eco.bank === 0) {
+      await interaction.followUp({ content: "nothing to withdraw — bank is empty.", ephemeral: true }); return;
+    }
+    setEconomyUser(userId, guildId, { balance: eco.balance + eco.bank, bank: 0 });
+    const updated = getEconomyUser(userId, guildId);
+    await interaction.editReply({ embeds: [buildBalanceEmbed(target, updated)], components: [balanceRow(userId, guildId)] });
+  }
+}
+
+// ── XP button handler ─────────────────────────────────────────────────────
+
+async function handleXPButton(interaction: ButtonInteraction): Promise<void> {
+  const parts = interaction.customId.split("_");
+  const type = parts[1];    // "lb" or "st"
+  const encoded = parts[2] ?? "";
+
+  if (type === "lb") {
+    const guildId = encoded;
+    const top = getXPLeaderboard(guildId, 10);
+    const lines = top.map((u, i) => {
+      const { level } = getXpProgress(u.xp);
+      return `\`${String(i + 1).padStart(2)}\`  <@${u.userId}>  —  level **${level}**  •  **${u.xp.toLocaleString()} xp**`;
+    });
+    await interaction.reply({
+      embeds: [new EmbedBuilder().setColor(0x6c5ce7).setTitle("xp leaderboard").setDescription(lines.join("\n") || "no data yet.").setTimestamp()],
+      ephemeral: false,
+    });
+  } else if (type === "st") {
+    // Open stats for target user
+    const [userId, guildId] = encoded.split(":");
+    const targetUser = await interaction.client.users.fetch(userId).catch(() => null);
+    if (!targetUser) { await interaction.reply({ content: "user not found.", ephemeral: true }); return; }
+    await interaction.deferReply();
+    const msgStats = getMessageStats(userId, guildId);
+    const voiceStats = getVoiceStats(userId, guildId);
+    const xpData = getUserXP(userId, guildId);
+    const { level, currentXp, neededXp } = getXpProgress(xpData.xp);
+    const msgRank = getMessageRank(userId, guildId);
+    const voiceRank = getVoiceRank(userId, guildId);
+    const msgHistory = getMessageDailyHistory(userId, guildId);
+    const voiceHistory = getVoiceDailyHistory(userId, guildId);
+    const row = statsRow(userId, guildId, "ov");
+    try {
+      const member = await interaction.guild?.members.fetch(userId).catch(() => null);
+      const topChannels = msgStats.topChannels.map((c) => ({
+        name: interaction.guild?.channels.cache.get(c.channelId)?.name ?? c.channelId.slice(-4),
+        count: c.count,
+      }));
+      const cardData: StatsCardData = {
+        username: targetUser.username, discriminator: targetUser.discriminator,
+        avatarUrl: targetUser.displayAvatarURL({ extension: "png", size: 128 }),
+        createdAt: targetUser.createdAt, joinedAt: member?.joinedAt ?? null,
+        msgRank, voiceRank,
+        msgDay1: msgStats.day1, msgDay7: msgStats.day7, msgDay14: msgStats.day14,
+        voiceDay1Ms: voiceStats.day1, voiceDay7Ms: voiceStats.day7, voiceDay14Ms: voiceStats.day14,
+        topChannels, xpLevel: level, xpCurrent: currentXp, xpNeeded: neededXp,
+        msgHistory, voiceHistory,
+      };
+      const imageBuffer = await generateStatsCard(cardData);
+      await interaction.editReply({ files: [new AttachmentBuilder(imageBuffer, { name: "stats.png" })], components: [row] });
+    } catch {
+      const embed = buildOverviewEmbed(targetUser, msgStats, voiceStats, xpData, level, currentXp, neededXp, msgRank, voiceRank);
+      await interaction.editReply({ embeds: [embed], components: [row] });
+    }
+  }
+}
+
+// ── Giveaway button handler ───────────────────────────────────────────────
+
+async function handleGiveawayButton(interaction: ButtonInteraction): Promise<void> {
+  if (!interaction.member || !(interaction.member as any).permissions?.has?.("ManageGuild")) {
+    await interaction.reply({ content: "you need **Manage Server** permission.", ephemeral: true }); return;
+  }
+  const parts = interaction.customId.split("_");
+  const type = parts[1];  // "end" or "reroll"
+  const encoded = parts[2] ?? "";
+  const colonIdx = encoded.indexOf(":");
+  const guildId = encoded.slice(0, colonIdx);
+  const msgId = encoded.slice(colonIdx + 1);
+
+  const giveaway = findGiveawayByMessageId(guildId, msgId);
+  if (!giveaway) { await interaction.reply({ content: "giveaway not found.", ephemeral: true }); return; }
+
+  await interaction.deferUpdate();
+  const client = getClient();
+  if (type === "end") {
+    if (giveaway.ended) { await interaction.followUp({ content: "already ended.", ephemeral: true }); return; }
+    await endGiveaway(client, giveaway);
+  } else {
+    giveaway.ended = false;
+    await endGiveaway(client, giveaway, true);
+  }
+  // Disable the buttons after action
+  const disabledRow = new ActionRowBuilder<ButtonBuilder>().addComponents(
+    new ButtonBuilder().setCustomId(`ga_end_${guildId}:${msgId}`).setLabel(`End — ${giveaway.prize.slice(0, 20)}`).setStyle(ButtonStyle.Danger).setDisabled(true),
+    new ButtonBuilder().setCustomId(`ga_reroll_${guildId}:${msgId}`).setLabel("Reroll").setStyle(ButtonStyle.Secondary).setDisabled(true),
+  );
+  await interaction.editReply({ components: [disabledRow] }).catch(() => null);
+}
+
+// ── Main handler ──────────────────────────────────────────────────────────
 
 export const event = {
   name: Events.InteractionCreate,
   once: false,
   async execute(interaction: Interaction): Promise<void> {
 
-    // ── Slash commands (/commands /cmds) ───────────────────────────────────
+    // ── Slash commands ─────────────────────────────────────────────────────
     if (interaction.isChatInputCommand()) {
       if (interaction.commandName !== "commands" && interaction.commandName !== "cmds") return;
-      try {
-        await executeCommands(interaction);
-      } catch (err) {
+      try { await executeCommands(interaction); }
+      catch (err) {
         logger.error({ err }, "/commands error");
-        const msg = { content: "An error occurred.", ephemeral: true };
+        const msg = { content: "an error occurred.", ephemeral: true };
         if (interaction.replied || interaction.deferred) await interaction.followUp(msg);
         else await interaction.reply(msg);
       }
@@ -74,68 +326,88 @@ export const event = {
     // ── Button interactions ────────────────────────────────────────────────
     if (interaction.isButton()) {
       const { customId } = interaction;
+      const btn = interaction as ButtonInteraction;
 
       // TicTacToe
       if (customId.startsWith("ttt_")) {
-        try { await handleTTTButton(interaction as ButtonInteraction); }
-        catch (err) { logger.warn({ err }, "TTT button error"); }
+        try { await handleTTTButton(btn); } catch (err) { logger.warn({ err }, "TTT button error"); }
         return;
       }
 
       // Blackjack
       if (customId === "bj_hit" || customId === "bj_stand") {
-        const game = getBJGame(interaction.message.id);
-        if (!game) { await interaction.reply({ content: "❌ Game not found.", ephemeral: true }); return; }
-        if (interaction.user.id !== game.userId) {
-          await interaction.reply({ content: "❌ This isn't your game!", ephemeral: true }); return;
-        }
+        const game = getBJGame(btn.message.id);
+        if (!game) { await btn.reply({ content: "game not found.", ephemeral: true }); return; }
+        if (btn.user.id !== game.userId) { await btn.reply({ content: "this isn't your game.", ephemeral: true }); return; }
         try {
           if (customId === "bj_hit") {
             game.playerHand.push(game.deck.pop()!);
             const total = handTotal(game.playerHand);
             if (total > 21) {
-              deleteBJGame(interaction.message.id);
-              await interaction.update({ embeds: [bjEmbed(game.playerHand, game.dealerHand, game.bet, `💥 **Bust!** You hit **${total}**. Lost **${game.bet.toLocaleString()} coins**.`, 0xe74c3c, true)], components: [bjDisabled] });
+              deleteBJGame(btn.message.id);
+              await btn.update({ embeds: [bjEmbed(game.playerHand, game.dealerHand, game.bet, `bust — you hit **${total}**  •  lost **${game.bet.toLocaleString()} coins**`, 0xc0392b, true)], components: [bjDisabled] });
             } else if (total === 21) {
-              // Auto-stand on 21
-              let dealerTotal = handTotal(game.dealerHand);
-              while (dealerTotal < 17) { game.dealerHand.push(game.deck.pop()!); dealerTotal = handTotal(game.dealerHand); }
-              deleteBJGame(interaction.message.id);
+              let dt = handTotal(game.dealerHand);
+              while (dt < 17) { game.dealerHand.push(game.deck.pop()!); dt = handTotal(game.dealerHand); }
+              deleteBJGame(btn.message.id);
               const eco = getEconomyUser(game.userId, game.guildId);
-              if (dealerTotal > 21 || total > dealerTotal) {
+              if (dt > 21 || total > dt) {
                 setEconomyUser(game.userId, game.guildId, { balance: eco.balance + game.bet * 2 });
-                await interaction.update({ embeds: [bjEmbed(game.playerHand, game.dealerHand, game.bet, `🎉 **You win! ${total} vs ${dealerTotal > 21 ? "Bust" : dealerTotal}** — Won **${game.bet.toLocaleString()} coins**!`, 0x2ecc71, true)], components: [bjDisabled] });
-              } else if (total === dealerTotal) {
+                await btn.update({ embeds: [bjEmbed(game.playerHand, game.dealerHand, game.bet, `you win  —  ${total} vs ${dt > 21 ? "bust" : dt}  •  **+${game.bet.toLocaleString()} coins**`, 0x27ae60, true)], components: [bjDisabled] });
+              } else if (total === dt) {
                 setEconomyUser(game.userId, game.guildId, { balance: eco.balance + game.bet });
-                await interaction.update({ embeds: [bjEmbed(game.playerHand, game.dealerHand, game.bet, `🤝 **Push! ${total} vs ${dealerTotal}** — Bet returned.`, 0xf1c40f, true)], components: [bjDisabled] });
+                await btn.update({ embeds: [bjEmbed(game.playerHand, game.dealerHand, game.bet, `push  —  ${total} vs ${dt}  •  bet returned`, 0xf0b132, true)], components: [bjDisabled] });
               } else {
-                await interaction.update({ embeds: [bjEmbed(game.playerHand, game.dealerHand, game.bet, `😔 **Dealer wins! ${total} vs ${dealerTotal}** — Lost **${game.bet.toLocaleString()} coins**.`, 0xe74c3c, true)], components: [bjDisabled] });
+                await btn.update({ embeds: [bjEmbed(game.playerHand, game.dealerHand, game.bet, `dealer wins  —  ${total} vs ${dt}  •  lost **${game.bet.toLocaleString()} coins**`, 0xc0392b, true)], components: [bjDisabled] });
               }
             } else {
-              await interaction.update({ embeds: [bjEmbed(game.playerHand, game.dealerHand, game.bet, `Your total: **${total}** — Hit or Stand?`, 0x5865f2)], components: [bjRow] });
+              await btn.update({ embeds: [bjEmbed(game.playerHand, game.dealerHand, game.bet, `total: **${total}** — hit or stand?`, 0x2b2d31)], components: [bjRow] });
             }
           } else {
-            // Stand — dealer draws to 17
-            let dealerTotal = handTotal(game.dealerHand);
-            while (dealerTotal < 17) { game.dealerHand.push(game.deck.pop()!); dealerTotal = handTotal(game.dealerHand); }
-            const playerTotal = handTotal(game.playerHand);
-            deleteBJGame(interaction.message.id);
+            let dt = handTotal(game.dealerHand);
+            while (dt < 17) { game.dealerHand.push(game.deck.pop()!); dt = handTotal(game.dealerHand); }
+            const pt = handTotal(game.playerHand);
+            deleteBJGame(btn.message.id);
             const eco = getEconomyUser(game.userId, game.guildId);
-            if (dealerTotal > 21 || playerTotal > dealerTotal) {
+            if (dt > 21 || pt > dt) {
               setEconomyUser(game.userId, game.guildId, { balance: eco.balance + game.bet * 2 });
-              await interaction.update({ embeds: [bjEmbed(game.playerHand, game.dealerHand, game.bet, `🎉 **You win! ${playerTotal} vs ${dealerTotal > 21 ? "Bust" : dealerTotal}** — Won **${game.bet.toLocaleString()} coins**!`, 0x2ecc71, true)], components: [bjDisabled] });
-            } else if (playerTotal === dealerTotal) {
+              await btn.update({ embeds: [bjEmbed(game.playerHand, game.dealerHand, game.bet, `you win  —  ${pt} vs ${dt > 21 ? "bust" : dt}  •  **+${game.bet.toLocaleString()} coins**`, 0x27ae60, true)], components: [bjDisabled] });
+            } else if (pt === dt) {
               setEconomyUser(game.userId, game.guildId, { balance: eco.balance + game.bet });
-              await interaction.update({ embeds: [bjEmbed(game.playerHand, game.dealerHand, game.bet, `🤝 **Push! ${playerTotal} vs ${dealerTotal}** — Bet returned.`, 0xf1c40f, true)], components: [bjDisabled] });
+              await btn.update({ embeds: [bjEmbed(game.playerHand, game.dealerHand, game.bet, `push  —  ${pt} vs ${dt}  •  bet returned`, 0xf0b132, true)], components: [bjDisabled] });
             } else {
-              await interaction.update({ embeds: [bjEmbed(game.playerHand, game.dealerHand, game.bet, `😔 **Dealer wins! ${playerTotal} vs ${dealerTotal}** — Lost **${game.bet.toLocaleString()} coins**.`, 0xe74c3c, true)], components: [bjDisabled] });
+              await btn.update({ embeds: [bjEmbed(game.playerHand, game.dealerHand, game.bet, `dealer wins  —  ${pt} vs ${dt}  •  lost **${game.bet.toLocaleString()} coins**`, 0xc0392b, true)], components: [bjDisabled] });
             }
           }
         } catch (err) {
           logger.warn({ err }, "Blackjack button error");
-          deleteBJGame(interaction.message.id);
-          if (!interaction.replied) await interaction.reply({ content: "❌ An error occurred.", ephemeral: true });
+          deleteBJGame(btn.message.id);
+          if (!btn.replied) await btn.reply({ content: "an error occurred.", ephemeral: true });
         }
+        return;
+      }
+
+      // Stats navigation
+      if (customId.startsWith("stats_")) {
+        try { await handleStatsButton(btn); } catch (err) { logger.warn({ err }, "Stats button error"); }
+        return;
+      }
+
+      // Economy buttons (balance panel)
+      if (customId.startsWith("eco_")) {
+        try { await handleEcoButton(btn); } catch (err) { logger.warn({ err }, "Eco button error"); }
+        return;
+      }
+
+      // XP / rank buttons
+      if (customId.startsWith("xp_")) {
+        try { await handleXPButton(btn); } catch (err) { logger.warn({ err }, "XP button error"); }
+        return;
+      }
+
+      // Giveaway buttons
+      if (customId.startsWith("ga_")) {
+        try { await handleGiveawayButton(btn); } catch (err) { logger.warn({ err }, "Giveaway button error"); }
         return;
       }
 
@@ -143,49 +415,49 @@ export const event = {
       if (customId.startsWith("vm_")) {
         const guild = interaction.guild;
         if (!guild) return;
-        const member = await guild.members.fetch(interaction.user.id).catch(() => null);
+        const member = await guild.members.fetch(btn.user.id).catch(() => null);
         const voiceChannel = member?.voice.channel as VoiceChannel | null;
-        if (!voiceChannel) { await interaction.reply({ content: "❌ You're not in a voice channel!", ephemeral: true }); return; }
+        if (!voiceChannel) { await btn.reply({ content: "you're not in a voice channel.", ephemeral: true }); return; }
         const ownerId = getVoicemasterOwner(voiceChannel.id);
-        if (ownerId !== interaction.user.id) { await interaction.reply({ content: "❌ You can only control **your own** VoiceMaster channel!", ephemeral: true }); return; }
+        if (ownerId !== btn.user.id) { await btn.reply({ content: "you can only control **your own** voice channel.", ephemeral: true }); return; }
         try {
           switch (customId) {
             case "vm_lock":
               await voiceChannel.permissionOverwrites.edit(guild.roles.everyone, { Connect: false });
-              await interaction.reply({ content: "🔒 Your channel is now **locked**.", ephemeral: true }); break;
+              await btn.reply({ content: "channel locked.", ephemeral: true }); break;
             case "vm_unlock":
               await voiceChannel.permissionOverwrites.edit(guild.roles.everyone, { Connect: null });
-              await interaction.reply({ content: "🔓 Your channel is now **unlocked**.", ephemeral: true }); break;
+              await btn.reply({ content: "channel unlocked.", ephemeral: true }); break;
             case "vm_hide":
               await voiceChannel.permissionOverwrites.edit(guild.roles.everyone, { ViewChannel: false });
-              await interaction.reply({ content: "👁️ Your channel is now **hidden**.", ephemeral: true }); break;
+              await btn.reply({ content: "channel hidden.", ephemeral: true }); break;
             case "vm_show":
               await voiceChannel.permissionOverwrites.edit(guild.roles.everyone, { ViewChannel: null });
-              await interaction.reply({ content: "✅ Your channel is now **visible**.", ephemeral: true }); break;
+              await btn.reply({ content: "channel visible.", ephemeral: true }); break;
             case "vm_rename": {
               const modal = new ModalBuilder().setCustomId("vm_rename_modal").setTitle("Rename Your Channel");
               modal.addComponents(new ActionRowBuilder<TextInputBuilder>().addComponents(
                 new TextInputBuilder().setCustomId("vm_rename_input").setLabel("New channel name").setStyle(TextInputStyle.Short).setMinLength(1).setMaxLength(100).setPlaceholder(`${member?.displayName}'s Channel`)
               ));
-              await interaction.showModal(modal); break;
+              await btn.showModal(modal); break;
             }
             case "vm_limit": {
               const modal = new ModalBuilder().setCustomId("vm_limit_modal").setTitle("Set User Limit");
               modal.addComponents(new ActionRowBuilder<TextInputBuilder>().addComponents(
                 new TextInputBuilder().setCustomId("vm_limit_input").setLabel("User limit (0 = unlimited, max 99)").setStyle(TextInputStyle.Short).setMinLength(1).setMaxLength(2).setPlaceholder("0")
               ));
-              await interaction.showModal(modal); break;
+              await btn.showModal(modal); break;
             }
             case "vm_kick": {
-              const others = voiceChannel.members.filter((m) => m.id !== interaction.user.id);
-              if (others.size === 0) { await interaction.reply({ content: "❌ No other members in your channel.", ephemeral: true }); return; }
+              const others = voiceChannel.members.filter((m) => m.id !== btn.user.id);
+              if (others.size === 0) { await btn.reply({ content: "no other members in your channel.", ephemeral: true }); return; }
               const options = others.map((m) => ({ label: m.displayName, value: m.id })).slice(0, 25);
-              await interaction.reply({ content: "👢 Who do you want to remove?", components: [new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(new StringSelectMenuBuilder().setCustomId("vm_kick_select").setPlaceholder("Select a member").addOptions(options))], ephemeral: true }); break;
+              await btn.reply({ content: "who do you want to remove?", components: [new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(new StringSelectMenuBuilder().setCustomId("vm_kick_select").setPlaceholder("select a member").addOptions(options))], ephemeral: true }); break;
             }
           }
         } catch (err) {
           logger.warn({ err }, "VoiceMaster button error");
-          if (!interaction.replied && !interaction.deferred) await interaction.reply({ content: "❌ Failed. Check my permissions!", ephemeral: true });
+          if (!btn.replied && !btn.deferred) await btn.reply({ content: "failed. check my permissions.", ephemeral: true });
         }
         return;
       }
@@ -198,22 +470,22 @@ export const event = {
       const member = await guild.members.fetch(interaction.user.id).catch(() => null);
       const voiceChannel = member?.voice.channel as VoiceChannel | null;
       if (!voiceChannel || getVoicemasterOwner(voiceChannel.id) !== interaction.user.id) {
-        await interaction.reply({ content: "❌ You're not in your VoiceMaster channel.", ephemeral: true }); return;
+        await interaction.reply({ content: "you're not in your voicemaster channel.", ephemeral: true }); return;
       }
       try {
         if (interaction.customId === "vm_rename_modal") {
           const name = interaction.fields.getTextInputValue("vm_rename_input").trim();
           await voiceChannel.setName(name);
-          await interaction.reply({ content: `✅ Channel renamed to **${name}**.`, ephemeral: true });
+          await interaction.reply({ content: `channel renamed to **${name}**.`, ephemeral: true });
         } else if (interaction.customId === "vm_limit_modal") {
           const limit = parseInt(interaction.fields.getTextInputValue("vm_limit_input").trim(), 10);
-          if (isNaN(limit) || limit < 0 || limit > 99) { await interaction.reply({ content: "❌ Invalid limit (0–99).", ephemeral: true }); return; }
+          if (isNaN(limit) || limit < 0 || limit > 99) { await interaction.reply({ content: "invalid limit (0–99).", ephemeral: true }); return; }
           await voiceChannel.setUserLimit(limit);
-          await interaction.reply({ content: `✅ User limit set to **${limit === 0 ? "unlimited" : limit}**.`, ephemeral: true });
+          await interaction.reply({ content: `user limit set to **${limit === 0 ? "unlimited" : limit}**.`, ephemeral: true });
         }
       } catch (err) {
         logger.warn({ err }, "VoiceMaster modal error");
-        await interaction.reply({ content: "❌ Failed to apply change.", ephemeral: true });
+        await interaction.reply({ content: "failed to apply change.", ephemeral: true });
       }
       return;
     }
@@ -225,15 +497,15 @@ export const event = {
       const member = await guild.members.fetch(interaction.user.id).catch(() => null);
       const voiceChannel = member?.voice.channel as VoiceChannel | null;
       if (!voiceChannel || getVoicemasterOwner(voiceChannel.id) !== interaction.user.id) {
-        await interaction.update({ content: "❌ You're not in your VoiceMaster channel.", components: [] }); return;
+        await interaction.update({ content: "you're not in your voicemaster channel.", components: [] }); return;
       }
       const target = voiceChannel.members.get(interaction.values[0]);
-      if (!target) { await interaction.update({ content: "❌ Member no longer in channel.", components: [] }); return; }
+      if (!target) { await interaction.update({ content: "member no longer in channel.", components: [] }); return; }
       try {
         await target.voice.disconnect();
-        await interaction.update({ content: `✅ **${target.displayName}** was removed.`, components: [] });
-      } catch (err) {
-        await interaction.update({ content: "❌ Couldn't kick that member.", components: [] });
+        await interaction.update({ content: `**${target.displayName}** was removed.`, components: [] });
+      } catch {
+        await interaction.update({ content: "couldn't remove that member.", components: [] });
       }
       return;
     }

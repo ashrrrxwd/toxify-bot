@@ -1,4 +1,4 @@
-import { Message, EmbedBuilder } from "discord.js";
+import { Message, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } from "discord.js";
 import { getEconomyUser, setEconomyUser, getTopUsers } from "../../store.js";
 
 async function reply(msg: Message, content: string | object): Promise<void> {
@@ -22,18 +22,34 @@ const JOBS = [
   { name: "mechanic",        min: 90,  max: 220 },
 ];
 
+export function buildBalanceEmbed(target: { username: string; displayAvatarURL(): string }, eco: { balance: number; bank: number }): EmbedBuilder {
+  return new EmbedBuilder().setColor(C.gold)
+    .setAuthor({ name: target.username, iconURL: target.displayAvatarURL() })
+    .addFields(
+      { name: "wallet",    value: eco.balance.toLocaleString(),              inline: true },
+      { name: "bank",      value: eco.bank.toLocaleString(),                 inline: true },
+      { name: "net worth", value: (eco.balance + eco.bank).toLocaleString(), inline: true }
+    ).setTimestamp();
+}
+
+export function balanceRow(userId: string, guildId: string): ActionRowBuilder<ButtonBuilder> {
+  const key = `${userId}:${guildId}`;
+  return new ActionRowBuilder<ButtonBuilder>().addComponents(
+    new ButtonBuilder().setCustomId(`eco_dep_${key}`).setLabel("Deposit All").setStyle(ButtonStyle.Success),
+    new ButtonBuilder().setCustomId(`eco_wit_${key}`).setLabel("Withdraw All").setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId(`eco_shop_${key}`).setLabel("Shop").setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId(`eco_lb_${key}`).setLabel("Leaderboard").setStyle(ButtonStyle.Secondary),
+  );
+}
+
 export async function handleBalance(message: Message, args: string[]): Promise<void> {
   if (!message.guildId) return;
   const target = message.mentions.users.first() ?? message.author;
   const eco = getEconomyUser(target.id, message.guildId);
+  const isSelf = target.id === message.author.id;
   await reply(message, {
-    embeds: [new EmbedBuilder().setColor(C.gold)
-      .setAuthor({ name: target.username, iconURL: target.displayAvatarURL() })
-      .addFields(
-        { name: "wallet",    value: eco.balance.toLocaleString(),                inline: true },
-        { name: "bank",      value: eco.bank.toLocaleString(),                   inline: true },
-        { name: "net worth", value: (eco.balance + eco.bank).toLocaleString(),   inline: true }
-      ).setTimestamp()]
+    embeds: [buildBalanceEmbed(target, eco)],
+    components: isSelf ? [balanceRow(message.author.id, message.guildId)] : [],
   });
 }
 

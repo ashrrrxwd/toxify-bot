@@ -1,4 +1,4 @@
-import { Message, EmbedBuilder } from "discord.js";
+import { Message, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } from "discord.js";
 import { getUserXP, getXPLeaderboard, getXpProgress } from "../../store.js";
 
 async function reply(msg: Message, content: string | object): Promise<void> {
@@ -20,15 +20,27 @@ export async function handleRank(message: Message, args: string[]): Promise<void
   const xpData = getUserXP(target.id, message.guildId);
   const { level, currentXp, neededXp } = getXpProgress(xpData.xp);
 
+  const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
+    new ButtonBuilder()
+      .setCustomId(`xp_lb_${message.guildId}`)
+      .setLabel("XP Leaderboard")
+      .setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder()
+      .setCustomId(`xp_st_${target.id}:${message.guildId}`)
+      .setLabel("View Stats")
+      .setStyle(ButtonStyle.Secondary),
+  );
+
   await reply(message, {
     embeds: [new EmbedBuilder().setColor(C.purple)
       .setAuthor({ name: target.username, iconURL: target.displayAvatarURL() })
       .addFields(
-        { name: "level",  value: `**${level}**`,           inline: true },
-        { name: "xp",     value: `**${xpData.xp.toLocaleString()}**`, inline: true },
-        { name: "next",   value: `**${currentXp.toLocaleString()} / ${neededXp.toLocaleString()}**`, inline: true },
+        { name: "level",    value: `**${level}**`,                                                              inline: true },
+        { name: "xp",       value: `**${xpData.xp.toLocaleString()}**`,                                        inline: true },
+        { name: "next",     value: `**${currentXp.toLocaleString()} / ${neededXp.toLocaleString()}**`,          inline: true },
         { name: "progress", value: `\`${progressBar(currentXp, neededXp)}\`` }
-      ).setTimestamp()]
+      ).setTimestamp()],
+    components: [row],
   });
 }
 

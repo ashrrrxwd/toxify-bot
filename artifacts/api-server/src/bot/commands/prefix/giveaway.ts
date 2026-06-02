@@ -1,4 +1,4 @@
-import { Message, EmbedBuilder, TextChannel, PermissionFlagsBits } from "discord.js";
+import { Message, EmbedBuilder, TextChannel, PermissionFlagsBits, ActionRowBuilder, ButtonBuilder, ButtonStyle } from "discord.js";
 import { setGiveaway, getActiveGiveaways, findGiveawayByMessageId } from "../../store.js";
 import { Giveaway } from "../../types.js";
 import { getClient } from "../../client.js";
@@ -22,14 +22,14 @@ function formatDuration(ms: number): string {
   const d = Math.floor(ms / 86400000);
   const h = Math.floor((ms % 86400000) / 3600000);
   const m = Math.floor((ms % 3600000) / 60000);
-  const parts = [];
+  const parts: string[] = [];
   if (d) parts.push(`${d}d`); if (h) parts.push(`${h}h`); if (m) parts.push(`${m}m`);
   return parts.join(" ") || "0m";
 }
 
 export async function handleGiveawayStart(message: Message, args: string[]): Promise<void> {
   if (!message.member?.permissions.has(PermissionFlagsBits.ManageGuild)) {
-    await reply(message, "❌ You need **Manage Server** permission."); return;
+    await reply(message, "you need **Manage Server** permission."); return;
   }
   if (!message.guildId) return;
 
@@ -38,12 +38,12 @@ export async function handleGiveawayStart(message: Message, args: string[]): Pro
   const prize = args.slice(2).join(" ");
 
   if (!durationStr || !prize) {
-    await reply(message, "Usage: `,gstart <duration> <winners> <prize>`\nExample: `,gstart 1h 1 Nitro Classic`"); return;
+    await reply(message, "usage: `,gstart <duration> <winners> <prize>`\nexample: `,gstart 1h 1 Nitro Classic`"); return;
   }
 
   const ms = parseDuration(durationStr);
   if (!ms || ms < 5000 || ms > 30 * 86400000) {
-    await reply(message, "❌ Invalid duration. Min 5s, max 30d."); return;
+    await reply(message, "invalid duration. min 5s, max 30d."); return;
   }
 
   const winners = parseInt(winnersStr) || 1;
@@ -51,68 +51,79 @@ export async function handleGiveawayStart(message: Message, args: string[]): Pro
   const channel = message.channel as TextChannel;
 
   const embed = new EmbedBuilder()
-    .setColor(0xe91e63)
-    .setTitle(`🎉 GIVEAWAY — ${prize}`)
-    .setDescription(`React with 🎉 to enter!\n\n**Winners:** ${winners}\n**Ends:** <t:${Math.floor(endsAt.getTime() / 1000)}:R>\n**Hosted by:** ${message.author}`)
-    .setFooter({ text: `Duration: ${formatDuration(ms)}` })
+    .setColor(0x5865f2)
+    .setTitle(prize)
+    .setDescription(`react with 🎉 to enter\n\n**winners** — ${winners}\n**ends** — <t:${Math.floor(endsAt.getTime() / 1000)}:R>\n**hosted by** — ${message.author}`)
+    .setFooter({ text: `giveaway  •  ${formatDuration(ms)}` })
     .setTimestamp(endsAt);
 
   const msg = await channel.send({ embeds: [embed] });
   await msg.react("🎉");
 
   const giveaway: Giveaway = {
-    messageId: msg.id,
-    channelId: channel.id,
-    guildId: message.guildId,
-    hostId: message.author.id,
-    prize,
-    winners,
-    endsAt,
-    ended: false,
-    winnerIds: [],
+    messageId: msg.id, channelId: channel.id, guildId: message.guildId,
+    hostId: message.author.id, prize, winners, endsAt, ended: false, winnerIds: [],
   };
   setGiveaway(giveaway);
-
-  const client = getClient();
-  setTimeout(() => endGiveaway(client, giveaway), ms);
-
+  getClient() && setTimeout(() => endGiveaway(getClient()!, giveaway), ms);
   await message.react("✅").catch(() => null);
 }
 
 export async function handleGiveawayEnd(message: Message, args: string[]): Promise<void> {
   if (!message.member?.permissions.has(PermissionFlagsBits.ManageGuild)) {
-    await reply(message, "❌ You need **Manage Server** permission."); return;
+    await reply(message, "you need **Manage Server** permission."); return;
   }
   if (!message.guildId) return;
   const msgId = args[0];
-  if (!msgId) { await reply(message, "Usage: `,gend <messageID>`"); return; }
+  if (!msgId) { await reply(message, "usage: `,gend <messageID>`"); return; }
   const giveaway = findGiveawayByMessageId(message.guildId, msgId);
-  if (!giveaway || giveaway.ended) { await reply(message, "❌ Giveaway not found or already ended."); return; }
-  const client = getClient();
-  await endGiveaway(client, giveaway);
+  if (!giveaway || giveaway.ended) { await reply(message, "giveaway not found or already ended."); return; }
+  await endGiveaway(getClient()!, giveaway);
   await message.react("✅").catch(() => null);
 }
 
 export async function handleGiveawayReroll(message: Message, args: string[]): Promise<void> {
   if (!message.member?.permissions.has(PermissionFlagsBits.ManageGuild)) {
-    await reply(message, "❌ You need **Manage Server** permission."); return;
+    await reply(message, "you need **Manage Server** permission."); return;
   }
   if (!message.guildId) return;
   const msgId = args[0];
-  if (!msgId) { await reply(message, "Usage: `,greroll <messageID>`"); return; }
+  if (!msgId) { await reply(message, "usage: `,greroll <messageID>`"); return; }
   const giveaway = findGiveawayByMessageId(message.guildId, msgId);
-  if (!giveaway) { await reply(message, "❌ Giveaway not found."); return; }
+  if (!giveaway) { await reply(message, "giveaway not found."); return; }
   giveaway.ended = false;
-  const client = getClient();
-  await endGiveaway(client, giveaway, true);
+  await endGiveaway(getClient()!, giveaway, true);
   await message.react("✅").catch(() => null);
 }
 
 export async function handleGiveawayList(message: Message): Promise<void> {
   if (!message.guildId) return;
   const active = getActiveGiveaways(message.guildId);
-  if (active.length === 0) { await reply(message, "No active giveaways."); return; }
-  const embed = new EmbedBuilder().setColor(0xe91e63).setTitle("🎉 Active Giveaways")
-    .setDescription(active.map((g) => `**${g.prize}** — <#${g.channelId}>\nEnds <t:${Math.floor(g.endsAt.getTime() / 1000)}:R> | ${g.winners} winner(s)\nID: \`${g.messageId}\``).join("\n\n"));
-  await reply(message, { embeds: [embed] });
+  if (active.length === 0) { await reply(message, "no active giveaways."); return; }
+
+  const lines = active.map((g, i) =>
+    `\`${i + 1}\`  **${g.prize}**  •  <#${g.channelId}>  •  ends <t:${Math.floor(g.endsAt.getTime() / 1000)}:R>  •  ${g.winners} winner${g.winners !== 1 ? "s" : ""}  •  id: \`${g.messageId}\``
+  );
+
+  const embed = new EmbedBuilder().setColor(0x5865f2)
+    .setTitle("active giveaways")
+    .setDescription(lines.join("\n\n"))
+    .setTimestamp();
+
+  // Add End + Reroll buttons for up to 4 giveaways (Discord max 5 buttons per row, 5 rows per message)
+  const rows: ActionRowBuilder<ButtonBuilder>[] = [];
+  for (const g of active.slice(0, 4)) {
+    rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(
+      new ButtonBuilder()
+        .setCustomId(`ga_end_${message.guildId}:${g.messageId}`)
+        .setLabel(`End — ${g.prize.slice(0, 20)}`)
+        .setStyle(ButtonStyle.Danger),
+      new ButtonBuilder()
+        .setCustomId(`ga_reroll_${message.guildId}:${g.messageId}`)
+        .setLabel("Reroll")
+        .setStyle(ButtonStyle.Secondary),
+    ));
+  }
+
+  await reply(message, { embeds: [embed], components: rows });
 }
