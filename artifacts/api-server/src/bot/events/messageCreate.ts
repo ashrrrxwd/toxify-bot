@@ -127,10 +127,24 @@ export const event = {
               { name: "🛡️ Moderation", value: `\`${p}ban\` \`${p}kick\` \`${p}mute\` \`${p}unmute\` \`${p}warn\` \`${p}warnings\` \`${p}purge\` \`${p}unban\` \`${p}slowmode\` \`${p}lock\` \`${p}unlock\`` },
               { name: "💰 Economy", value: `\`${p}balance\` \`${p}daily\` \`${p}work\` \`${p}deposit\` \`${p}withdraw\` \`${p}rob\` \`${p}leaderboard\` \`${p}give\`` },
               { name: "🎮 Fun", value: `\`${p}coinflip\` \`${p}slots\` \`${p}8ball\` \`${p}rps\`` },
-              { name: "🎉 Giveaway", value: `\`${p}gstart\` \`${p}gend\` \`${p}greroll\` \`${p}glist\`` },
-              { name: "⭐ Leveling", value: `\`${p}rank\` \`${p}xplb\`` },
-              { name: "📊 Stats", value: `\`${p}stats [@user]\` \`${p}su [@user]\` \`${p}sstats\`` },
-              { name: "🔧 Utility", value: `\`${p}userinfo\` \`${p}serverinfo\` \`${p}avatar\` \`${p}ping\` \`${p}snipe\` \`${p}embed\` \`${p}role\` \`${p}setup\`` }
+              { name: "🎉 Giveaway", value: `\`${p}gstart <dur> <winners> <prize>\` \`${p}gend <id>\` \`${p}greroll <id>\` \`${p}glist\`` },
+              { name: "⭐ Leveling", value: `\`${p}rank [@user]\` — level & XP progress\n\`${p}xplb\` — XP leaderboard` },
+              { name: "📊 Stats", value: `\`${p}stats [@user]\` / \`${p}su [@user]\` — image stats card\n\`${p}sstats\` — server overview` },
+              { name: "🔧 Utility", value: `\`${p}userinfo [@user]\` \`${p}serverinfo\` \`${p}avatar [@user]\`\n\`${p}ping\` \`${p}snipe\` \`${p}embed <text>\` \`${p}role add/remove @u @r\`` },
+              {
+                name: "⚙️ Setup  *(Manage Server)*",
+                value: [
+                  `\`${p}setup welcome #ch [msg]\` — welcome message`,
+                  `\`${p}setup goodbye #ch [msg]\` — goodbye message`,
+                  `\`${p}setup autorole @role\` — auto-assign role on join`,
+                  `\`${p}setup modlog #ch\` — mod log channel`,
+                  `\`${p}setup voicemaster #ch\` — 🎤 join-to-create voice`,
+                  `\`${p}setup vanity <code> @role\` — vanity status role`,
+                  `\`${p}setup levelup #ch\` — level-up announcements`,
+                  `\`${p}setup prefix <char>\` — change prefix`,
+                  `\`${p}setup view\` — show current config`,
+                ].join("\n"),
+              }
             )
             .setFooter({ text: "Use /commands for this same list as a slash command" })
             .setTimestamp();

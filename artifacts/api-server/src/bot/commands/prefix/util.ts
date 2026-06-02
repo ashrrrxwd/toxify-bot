@@ -101,7 +101,26 @@ export async function handleSetup(message: Message, args: string[]): Promise<voi
   if (!message.guildId) return;
   const sub = args[0]?.toLowerCase();
 
-  if (!sub || sub === "view") {
+  const p = getGuildSettings(message.guildId).prefix;
+
+  if (!sub) {
+    const embed = new EmbedBuilder().setColor(0x3498db).setTitle("⚙️ Setup — Subcommands")
+      .setDescription(`Use \`${p}setup <subcommand>\` to configure the bot.\nRun \`${p}setup view\` to see current settings.`)
+      .addFields(
+        { name: `${p}setup voicemaster #channel`, value: "🎤 Enable join-to-create voice channels", inline: false },
+        { name: `${p}setup welcome #channel [message]`, value: "👋 Set welcome channel and message", inline: false },
+        { name: `${p}setup goodbye #channel [message]`, value: "👋 Set goodbye channel and message", inline: false },
+        { name: `${p}setup autorole @role`, value: "🎭 Auto-assign a role when someone joins", inline: false },
+        { name: `${p}setup modlog #channel`, value: "📋 Set mod log channel", inline: false },
+        { name: `${p}setup vanity <code> @role`, value: "✨ Reward a role for having your invite in their status", inline: false },
+        { name: `${p}setup levelup #channel`, value: "⭐ Set where level-up announcements go", inline: false },
+        { name: `${p}setup prefix <character>`, value: "🔧 Change the bot prefix (e.g. `,` `.` `!`)", inline: false },
+        { name: `${p}setup view`, value: "👁️ Show all current settings", inline: false },
+      ).setTimestamp();
+    await reply(message, { embeds: [embed] }); return;
+  }
+
+  if (sub === "view") {
     const s = getGuildSettings(message.guildId);
     const embed = new EmbedBuilder().setColor(0x3498db).setTitle("⚙️ Bot Configuration")
       .addFields(
@@ -112,8 +131,8 @@ export async function handleSetup(message: Message, args: string[]): Promise<voi
         { name: "Mod Log", value: s.modLogChannelId ? `<#${s.modLogChannelId}>` : "Not set", inline: true },
         { name: "Vanity URL", value: s.vanityUrl ? `discord.gg/${s.vanityUrl}` : "Not set", inline: true },
         { name: "Vanity Role", value: s.vanityRoleId ? `<@&${s.vanityRoleId}>` : "Not set", inline: true },
-        { name: "VoiceMaster", value: s.voicemasterChannelId ? `<#${s.voicemasterChannelId}>` : "Not set", inline: true },
-        { name: "Level-Up Channel", value: s.levelUpChannelId ? `<#${s.levelUpChannelId}>` : "Same channel", inline: true }
+        { name: "🎤 VoiceMaster", value: s.voicemasterChannelId ? `<#${s.voicemasterChannelId}>` : "**Not set** — use `,setup voicemaster #channel`", inline: false },
+        { name: "Level-Up Channel", value: s.levelUpChannelId ? `<#${s.levelUpChannelId}>` : "Same channel as message", inline: true }
       ).setTimestamp();
     await reply(message, { embeds: [embed] }); return;
   }
