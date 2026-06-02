@@ -34,6 +34,7 @@ export interface GuildSettings {
   vanityRoleId?: string;
   voicemasterChannelId?: string;
   voicemasterCategoryId?: string;
+  levelUpChannelId?: string;
 }
 
 export interface EconomyUser {
@@ -72,4 +73,23 @@ export interface SnipedMessage {
   authorTag: string;
   authorAvatar: string;
   deletedAt: Date;
+}
+
+export interface UserXP {
+  userId: string;
+  guildId: string;
+  xp: number;
+  level: number;
+}
+
+export interface MessageStat {
+  timestamp: number;
+  channelId: string;
+}
+
+export interface VoiceSession {
+  startTime: number;
+  endTime: number;
+  durationMs: number;
+  channelId: string;
 }
