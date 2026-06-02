@@ -469,6 +469,48 @@ export async function handleUnroleall(message: Message, args: string[]): Promise
 
 // ── ,banlist ───────────────────────────────────────────────────────────────
 
+export async function handleLockdown(message: Message, args: string[]): Promise<void> {
+  if (!message.member?.permissions.has(PermissionFlagsBits.ManageChannels)) {
+    await reply(message, "you need **Manage Channels** permission."); return;
+  }
+  if (!message.guild) return;
+  const reason = args.join(" ") || "server lockdown";
+  const everyone = message.guild.roles.everyone;
+
+  const textChannels = message.guild.channels.cache.filter(
+    (c) => c.type === 0 && c.permissionsFor(everyone)?.has(PermissionFlagsBits.SendMessages) !== false,
+  );
+
+  const pending = await reply(message, `🔒 locking **${textChannels.size}** channel${textChannels.size !== 1 ? "s" : ""}…`);
+  let done = 0;
+  for (const [, ch] of textChannels) {
+    await (ch as TextChannel).permissionOverwrites.edit(everyone, { SendMessages: false }, { reason }).catch(() => null);
+    done++;
+  }
+  await (pending as any)?.edit?.(`🔒 **lockdown active** — locked **${done}** channel${done !== 1 ? "s" : ""}. Use \`,unlockdown\` to restore.`).catch(() => null);
+}
+
+export async function handleUnlockdown(message: Message, args: string[]): Promise<void> {
+  if (!message.member?.permissions.has(PermissionFlagsBits.ManageChannels)) {
+    await reply(message, "you need **Manage Channels** permission."); return;
+  }
+  if (!message.guild) return;
+  const reason = args.join(" ") || "lockdown lifted";
+  const everyone = message.guild.roles.everyone;
+
+  const lockedChannels = message.guild.channels.cache.filter(
+    (c) => c.type === 0 && c.permissionsFor(everyone)?.has(PermissionFlagsBits.SendMessages) === false,
+  );
+
+  const pending = await reply(message, `🔓 unlocking **${lockedChannels.size}** channel${lockedChannels.size !== 1 ? "s" : ""}…`);
+  let done = 0;
+  for (const [, ch] of lockedChannels) {
+    await (ch as TextChannel).permissionOverwrites.edit(everyone, { SendMessages: null }, { reason }).catch(() => null);
+    done++;
+  }
+  await (pending as any)?.edit?.(`🔓 **lockdown lifted** — unlocked **${done}** channel${done !== 1 ? "s" : ""}.`).catch(() => null);
+}
+
 export async function handleBanlist(message: Message): Promise<void> {
   if (!message.member?.permissions.has(PermissionFlagsBits.BanMembers)) {
     await reply(message, "you need **Ban Members** permission."); return;

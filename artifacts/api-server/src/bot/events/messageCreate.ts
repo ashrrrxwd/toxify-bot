@@ -1,7 +1,7 @@
 import { Events, Message, EmbedBuilder, TextChannel, PermissionFlagsBits } from "discord.js";
 import { buildLandingEmbed, helpSelectMenu } from "../commands/prefix/help.js";
 import { getGuildSettings, setGuildSettings, addXP, isOnXPCooldown, setXPCooldown, logMessage, getCustomCommand, getLevelUpCaseRewards, addCase, getCaseTypeById, trackSpam } from "../store.js";
-import { handleBan, handleKick, handleMute, handleUnmute, handleWarn, handleWarnings, handlePurge, handleUnban, handleSlowmode, handleLock, handleUnlock, handleSoftban, handleTempban, handleNick, handleDehoist, handleNuke, handleHide, handleUnhide, handleImute, handleIunmute, handleVcmute, handleVcunmute, handleVcdeafen, handleVcundeafen, handleVckick, handleStrip, handleRoleall, handleUnroleall, handleBanlist } from "../commands/prefix/mod.js";
+import { handleBan, handleKick, handleMute, handleUnmute, handleWarn, handleWarnings, handlePurge, handleUnban, handleSlowmode, handleLock, handleUnlock, handleSoftban, handleTempban, handleNick, handleDehoist, handleNuke, handleHide, handleUnhide, handleImute, handleIunmute, handleVcmute, handleVcunmute, handleVcdeafen, handleVcundeafen, handleVckick, handleStrip, handleRoleall, handleUnroleall, handleBanlist, handleLockdown, handleUnlockdown } from "../commands/prefix/mod.js";
 import { handleBalance, handleDaily, handleWork, handleDeposit, handleWithdraw, handleRob, handleLeaderboard, handleGive, handleShop, handleBuy, handleInventory, handleBlackjack } from "../commands/prefix/eco.js";
 import { handleCoinflip, handleSlots, handle8ball, handleRPS, handlePP, handleIQ, handleGay, handleShip, handleRate, handleMock, handleReverse, handleUWU, handleClap, handleJoke, handleFact, handleWYR, handleTruth, handleDare } from "../commands/prefix/fun.js";
 import { handleRank, handleXPLeaderboard } from "../commands/prefix/level.js";
@@ -142,6 +142,8 @@ export const event = {
         case "slowmode": case "sm":       await handleSlowmode(message, args); break;
         case "lock":                      await handleLock(message, args); break;
         case "unlock":                    await handleUnlock(message, args); break;
+        case "lockdown":                  await handleLockdown(message, args); break;
+        case "unlockdown":                await handleUnlockdown(message, args); break;
         case "softban": case "sb":        await handleSoftban(message, args); break;
         case "tempban": case "tb":        await handleTempban(message, args); break;
         case "nick": case "nickname":     await handleNick(message, args); break;
