@@ -35,12 +35,21 @@ export const event = {
       const hasVanity = statusHasVanity(newPresence, settings.vanityUrl);
       const hasRole = member.roles.cache.has(settings.vanityRoleId);
 
+      // "offline" covers both truly offline AND appear offline (invisible).
+      // Discord bots cannot distinguish between them, so we never strip the
+      // role when the status is offline — the user might just be appear offline
+      // with the vanity still in their status.
+      const isVisiblyOnline = newPresence.status !== "offline";
+
       if (hasVanity && !hasRole) {
+        // Always grant the role when we can see the vanity.
         await member.roles.add(settings.vanityRoleId);
         logger.info({ userId: member.id, guildId: newPresence.guild.id }, "Assigned vanity role");
-      } else if (!hasVanity && hasRole) {
+      } else if (!hasVanity && hasRole && isVisiblyOnline) {
+        // Only remove if we can confirm they're visible (online/idle/dnd)
+        // and the vanity is genuinely gone — not just hidden by appear offline.
         await member.roles.remove(settings.vanityRoleId);
-        logger.info({ userId: member.id, guildId: newPresence.guild.id }, "Removed vanity role");
+        logger.info({ userId: member.id, guildId: newPresence.guild.id }, "Removed vanity role (vanity not in status)");
       }
     } catch (err) {
       logger.warn({ err }, "Vanity role update failed");
