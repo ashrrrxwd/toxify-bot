@@ -1,6 +1,8 @@
 import { Message, EmbedBuilder, PermissionFlagsBits, TextChannel } from "discord.js";
 import { getGuildSettings, setGuildSettings, getSnipe } from "../../store.js";
 
+const C = { main: 0x2b2d31, blue: 0x3b82f6, purple: 0x6c5ce7, gold: 0xf0b132, grey: 0x4e5058, green: 0x27ae60 };
+
 async function reply(msg: Message, content: string | object): Promise<void> {
   if (typeof content === "string") await msg.reply(content).catch(() => null);
   else await msg.reply(content as any).catch(() => null);
@@ -10,19 +12,21 @@ export async function handleUserInfo(message: Message, args: string[]): Promise<
   if (!message.guild) return;
   const target = message.mentions.users.first() ?? message.author;
   const member = await message.guild.members.fetch(target.id).catch(() => null);
-  const roles = member?.roles.cache.filter((r) => r.id !== message.guildId).map((r) => `<@&${r.id}>`).join(", ") || "None";
+  const roles = member?.roles.cache.filter((r) => r.id !== message.guildId).sort((a, b) => b.position - a.position).map((r) => `<@&${r.id}>`).join(" ") || "none";
 
-  const embed = new EmbedBuilder().setColor(0x3498db).setTitle(`👤 ${target.tag}`)
-    .setThumbnail(target.displayAvatarURL({ size: 256 }))
-    .addFields(
-      { name: "ID", value: target.id, inline: true },
-      { name: "Bot", value: target.bot ? "Yes" : "No", inline: true },
-      { name: "Created", value: `<t:${Math.floor(target.createdTimestamp / 1000)}:R>`, inline: true },
-      { name: "Joined", value: member ? `<t:${Math.floor((member.joinedTimestamp ?? 0) / 1000)}:R>` : "N/A", inline: true },
-      { name: "Nickname", value: member?.nickname ?? "None", inline: true },
-      { name: `Roles (${(member?.roles.cache.size ?? 1) - 1})`, value: roles.length > 1024 ? roles.slice(0, 1020) + "..." : roles }
-    ).setTimestamp();
-  await reply(message, { embeds: [embed] });
+  await reply(message, {
+    embeds: [new EmbedBuilder().setColor(C.main)
+      .setAuthor({ name: target.tag, iconURL: target.displayAvatarURL({ size: 256 }) })
+      .setThumbnail(target.displayAvatarURL({ size: 256 }))
+      .addFields(
+        { name: "id",       value: target.id,                                                                      inline: true },
+        { name: "bot",      value: target.bot ? "yes" : "no",                                                      inline: true },
+        { name: "created",  value: `<t:${Math.floor(target.createdTimestamp / 1000)}:R>`,                          inline: true },
+        { name: "joined",   value: member ? `<t:${Math.floor((member.joinedTimestamp ?? 0) / 1000)}:R>` : "n/a",  inline: true },
+        { name: "nickname", value: member?.nickname ?? "none",                                                     inline: true },
+        { name: `roles (${(member?.roles.cache.size ?? 1) - 1})`, value: roles.length > 1024 ? roles.slice(0, 1020) + "…" : roles }
+      ).setTimestamp()]
+  });
 }
 
 export async function handleServerInfo(message: Message): Promise<void> {
@@ -30,178 +34,162 @@ export async function handleServerInfo(message: Message): Promise<void> {
   const guild = message.guild;
   const owner = await guild.fetchOwner().catch(() => null);
   const channels = guild.channels.cache;
-  const embed = new EmbedBuilder().setColor(0x9b59b6).setTitle(guild.name)
-    .setThumbnail(guild.iconURL({ size: 256 }) ?? null)
-    .addFields(
-      { name: "Owner", value: owner ? `${owner.user.tag}` : "Unknown", inline: true },
-      { name: "ID", value: guild.id, inline: true },
-      { name: "Created", value: `<t:${Math.floor(guild.createdTimestamp / 1000)}:R>`, inline: true },
-      { name: "Members", value: `${guild.memberCount.toLocaleString()}`, inline: true },
-      { name: "Channels", value: `${channels.filter((c) => c.type === 0).size} text / ${channels.filter((c) => c.type === 2).size} voice`, inline: true },
-      { name: "Roles", value: `${guild.roles.cache.size}`, inline: true },
-      { name: "Boost Level", value: `Level ${guild.premiumTier} (${guild.premiumSubscriptionCount ?? 0} boosts)`, inline: true }
-    ).setTimestamp();
-  await reply(message, { embeds: [embed] });
+
+  await reply(message, {
+    embeds: [new EmbedBuilder().setColor(C.main)
+      .setAuthor({ name: guild.name, iconURL: guild.iconURL({ size: 256 }) ?? undefined })
+      .setThumbnail(guild.iconURL({ size: 256 }) ?? null)
+      .addFields(
+        { name: "id",          value: guild.id,                                                                                  inline: true },
+        { name: "owner",       value: owner ? `${owner.user.tag}` : "unknown",                                                  inline: true },
+        { name: "created",     value: `<t:${Math.floor(guild.createdTimestamp / 1000)}:R>`,                                     inline: true },
+        { name: "members",     value: guild.memberCount.toLocaleString(),                                                        inline: true },
+        { name: "channels",    value: `${channels.filter((c) => c.type === 0).size} text  /  ${channels.filter((c) => c.type === 2).size} voice`, inline: true },
+        { name: "roles",       value: `${guild.roles.cache.size}`,                                                              inline: true },
+        { name: "boosts",      value: `level ${guild.premiumTier}  •  ${guild.premiumSubscriptionCount ?? 0} boosts`,           inline: true },
+      ).setTimestamp()]
+  });
 }
 
 export async function handleAvatar(message: Message, args: string[]): Promise<void> {
   const target = message.mentions.users.first() ?? message.author;
-  const embed = new EmbedBuilder().setColor(0x3498db).setTitle(`🖼️ ${target.username}'s Avatar`).setImage(target.displayAvatarURL({ size: 1024 }))
-    .addFields(
-      { name: "PNG", value: `[Link](${target.displayAvatarURL({ size: 1024, extension: "png" })})`, inline: true },
-      { name: "JPG", value: `[Link](${target.displayAvatarURL({ size: 1024, extension: "jpg" })})`, inline: true },
-      { name: "WEBP", value: `[Link](${target.displayAvatarURL({ size: 1024, extension: "webp" })})`, inline: true }
-    );
-  await reply(message, { embeds: [embed] });
+  await reply(message, {
+    embeds: [new EmbedBuilder().setColor(C.main)
+      .setAuthor({ name: target.username, iconURL: target.displayAvatarURL({ size: 256 }) })
+      .setImage(target.displayAvatarURL({ size: 1024 }))
+      .addFields(
+        { name: "png",  value: `[link](${target.displayAvatarURL({ size: 1024, extension: "png" })})`,  inline: true },
+        { name: "jpg",  value: `[link](${target.displayAvatarURL({ size: 1024, extension: "jpg" })})`,  inline: true },
+        { name: "webp", value: `[link](${target.displayAvatarURL({ size: 1024, extension: "webp" })})`, inline: true },
+      )]
+  });
 }
 
 export async function handlePing(message: Message): Promise<void> {
   const start = Date.now();
-  const msg = await message.reply("Pinging...").catch(() => null);
+  const msg = await message.reply("…").catch(() => null);
   if (!msg) return;
-  await msg.edit(`🏓 **Pong!** Latency: **${Date.now() - start}ms** | WS: **${message.client.ws.ping}ms**`);
+  await msg.edit(`**${Date.now() - start}ms** roundtrip  •  **${message.client.ws.ping}ms** ws`);
 }
 
 export async function handleSnipe(message: Message): Promise<void> {
   const snipe = getSnipe(message.channelId);
-  if (!snipe) { await reply(message, "Nothing to snipe — no recently deleted messages here."); return; }
-  const embed = new EmbedBuilder().setColor(0x2c2f33)
-    .setAuthor({ name: snipe.authorTag, iconURL: snipe.authorAvatar })
-    .setDescription(snipe.content)
-    .setFooter({ text: `Deleted at ${snipe.deletedAt.toLocaleTimeString()}` })
-    .setTimestamp(snipe.deletedAt);
-  await reply(message, { embeds: [embed] });
+  if (!snipe) { await reply(message, "nothing to snipe in this channel."); return; }
+  await reply(message, {
+    embeds: [new EmbedBuilder().setColor(C.grey)
+      .setAuthor({ name: snipe.authorTag, iconURL: snipe.authorAvatar })
+      .setDescription(snipe.content)
+      .setFooter({ text: `deleted ${snipe.deletedAt.toLocaleTimeString()}` })
+      .setTimestamp(snipe.deletedAt)]
+  });
 }
 
 export async function handleRole(message: Message, args: string[]): Promise<void> {
   if (!message.member?.permissions.has(PermissionFlagsBits.ManageRoles)) {
-    await reply(message, "❌ You need **Manage Roles** permission."); return;
+    await reply(message, "you need **Manage Roles** permission."); return;
   }
   const sub = args[0]?.toLowerCase();
-  const target = message.mentions.users.first();
+  const target = message.mentions.members?.first();
   const role = message.mentions.roles.first();
-  if (!sub || !target || !role) { await reply(message, "Usage: `,role add @user @role` or `,role remove @user @role`"); return; }
-  const member = await message.guild?.members.fetch(target.id).catch(() => null);
-  if (!member) { await reply(message, "❌ User not found."); return; }
-  if (sub === "add") {
-    await member.roles.add(role.id);
-    await reply(message, `✅ Added <@&${role.id}> to ${target.username}.`);
-  } else if (sub === "remove" || sub === "rm") {
-    await member.roles.remove(role.id);
-    await reply(message, `✅ Removed <@&${role.id}> from ${target.username}.`);
-  } else {
-    await reply(message, "Usage: `,role add @user @role` or `,role remove @user @role`");
+  if (!sub || !target || !role || !["add","remove"].includes(sub)) {
+    await reply(message, "usage: `,role add|remove @user @role`"); return;
   }
+  if (!role.editable) { await reply(message, "i can't manage that role."); return; }
+  try {
+    if (sub === "add") {
+      await target.roles.add(role);
+      await reply(message, `added **${role.name}** to ${target.user.tag}.`);
+    } else {
+      await target.roles.remove(role);
+      await reply(message, `removed **${role.name}** from ${target.user.tag}.`);
+    }
+  } catch { await reply(message, "failed to modify roles."); }
 }
 
 export async function handleSetup(message: Message, args: string[]): Promise<void> {
   if (!message.member?.permissions.has(PermissionFlagsBits.ManageGuild)) {
-    await reply(message, "❌ You need **Manage Server** permission."); return;
+    await reply(message, "you need **Manage Server** permission."); return;
   }
   if (!message.guildId) return;
+  const settings = getGuildSettings(message.guildId);
   const sub = args[0]?.toLowerCase();
 
-  const p = getGuildSettings(message.guildId).prefix;
-
-  if (!sub) {
-    const embed = new EmbedBuilder().setColor(0x3498db).setTitle("⚙️ Setup — Subcommands")
-      .setDescription(`Use \`${p}setup <subcommand>\` to configure the bot.\nRun \`${p}setup view\` to see current settings.`)
-      .addFields(
-        { name: `${p}setup voicemaster #channel`, value: "🎤 Enable join-to-create voice channels", inline: false },
-        { name: `${p}setup welcome #channel [message]`, value: "👋 Set welcome channel and message", inline: false },
-        { name: `${p}setup goodbye #channel [message]`, value: "👋 Set goodbye channel and message", inline: false },
-        { name: `${p}setup autorole @role`, value: "🎭 Auto-assign a role when someone joins", inline: false },
-        { name: `${p}setup modlog #channel`, value: "📋 Set mod log channel", inline: false },
-        { name: `${p}setup vanity <code> @role`, value: "✨ Reward a role for having your invite in their status", inline: false },
-        { name: `${p}setup levelup #channel`, value: "⭐ Set where level-up announcements go", inline: false },
-        { name: `${p}setup prefix <character>`, value: "🔧 Change the bot prefix (e.g. `,` `.` `!`)", inline: false },
-        { name: `${p}setup view`, value: "👁️ Show all current settings", inline: false },
-      ).setTimestamp();
-    await reply(message, { embeds: [embed] }); return;
-  }
-
-  if (sub === "view") {
-    const s = getGuildSettings(message.guildId);
-    const embed = new EmbedBuilder().setColor(0x3498db).setTitle("⚙️ Bot Configuration")
-      .addFields(
-        { name: "Prefix", value: `\`${s.prefix}\``, inline: true },
-        { name: "Welcome", value: s.welcomeChannelId ? `<#${s.welcomeChannelId}>` : "Not set", inline: true },
-        { name: "Goodbye", value: s.goodbyeChannelId ? `<#${s.goodbyeChannelId}>` : "Not set", inline: true },
-        { name: "Auto-Role", value: s.autoRoleId ? `<@&${s.autoRoleId}>` : "Not set", inline: true },
-        { name: "Mod Log", value: s.modLogChannelId ? `<#${s.modLogChannelId}>` : "Not set", inline: true },
-        { name: "Vanity URL", value: s.vanityUrl ? `discord.gg/${s.vanityUrl}` : "Not set", inline: true },
-        { name: "Vanity Role", value: s.vanityRoleId ? `<@&${s.vanityRoleId}>` : "Not set", inline: true },
-        { name: "🎤 VoiceMaster", value: s.voicemasterChannelId ? `<#${s.voicemasterChannelId}>` : "**Not set** — use `,setup voicemaster #channel`", inline: false },
-        { name: "Level-Up Channel", value: s.levelUpChannelId ? `<#${s.levelUpChannelId}>` : "Same channel as message", inline: true }
-      ).setTimestamp();
-    await reply(message, { embeds: [embed] }); return;
+  if (!sub || sub === "view") {
+    const cfg = [
+      `prefix           ${settings.prefix ?? ","}`,
+      `welcome          ${settings.welcomeChannelId ? `<#${settings.welcomeChannelId}>` : "not set"}`,
+      `goodbye          ${settings.goodbyeChannelId ? `<#${settings.goodbyeChannelId}>` : "not set"}`,
+      `autorole         ${settings.autoroleId ? `<@&${settings.autoroleId}>` : "not set"}`,
+      `mod log          ${settings.modLogChannelId ? `<#${settings.modLogChannelId}>` : "not set"}`,
+      `vanity           ${settings.vanityCode ? `${settings.vanityCode} → <@&${settings.vanityRoleId}>` : "not set"}`,
+      `level-up         ${settings.levelUpChannelId ? `<#${settings.levelUpChannelId}>` : "not set"}`,
+      `voicemaster      ${settings.voicemasterCategoryId ? "configured" : "not set"}`,
+    ];
+    await reply(message, {
+      embeds: [new EmbedBuilder().setColor(C.main)
+        .setTitle("server configuration")
+        .setDescription(`\`\`\`\n${cfg.join("\n")}\n\`\`\``)
+        .setTimestamp()]
+    });
+    return;
   }
 
   if (sub === "welcome") {
-    const channel = message.mentions.channels.first() as TextChannel | undefined;
-    if (!channel) { await reply(message, "Usage: `,setup welcome #channel [message]`"); return; }
-    const msg = args.slice(2).join(" ") || "Welcome to **{server}**, {user}! Enjoy your stay.";
-    setGuildSettings(message.guildId, { welcomeChannelId: channel.id, welcomeMessage: msg });
-    await reply(message, `✅ Welcome channel set to ${channel}. Message: \`${msg}\``);
-
+    const ch = message.mentions.channels.first() as TextChannel | undefined;
+    if (!ch) { await reply(message, "usage: `,setup welcome #channel [message]`"); return; }
+    const msg = args.slice(2).join(" ") || "Welcome {user} to {server}!";
+    setGuildSettings(message.guildId, { welcomeChannelId: ch.id, welcomeMessage: msg });
+    await reply(message, `welcome channel set to ${ch}.`);
   } else if (sub === "goodbye") {
-    const channel = message.mentions.channels.first() as TextChannel | undefined;
-    if (!channel) { await reply(message, "Usage: `,setup goodbye #channel [message]`"); return; }
-    const msg = args.slice(2).join(" ") || "**{user}** has left **{server}**.";
-    setGuildSettings(message.guildId, { goodbyeChannelId: channel.id, goodbyeMessage: msg });
-    await reply(message, `✅ Goodbye channel set to ${channel}.`);
-
+    const ch = message.mentions.channels.first() as TextChannel | undefined;
+    if (!ch) { await reply(message, "usage: `,setup goodbye #channel [message]`"); return; }
+    const msg = args.slice(2).join(" ") || "Goodbye {user}!";
+    setGuildSettings(message.guildId, { goodbyeChannelId: ch.id, goodbyeMessage: msg });
+    await reply(message, `goodbye channel set to ${ch}.`);
   } else if (sub === "autorole") {
     const role = message.mentions.roles.first();
-    if (!role) { await reply(message, "Usage: `,setup autorole @role`"); return; }
-    setGuildSettings(message.guildId, { autoRoleId: role.id });
-    await reply(message, `✅ Auto-role set to <@&${role.id}>.`);
-
+    if (!role) { await reply(message, "usage: `,setup autorole @role`"); return; }
+    setGuildSettings(message.guildId, { autoroleId: role.id });
+    await reply(message, `autorole set to ${role}.`);
   } else if (sub === "modlog") {
-    const channel = message.mentions.channels.first() as TextChannel | undefined;
-    if (!channel) { await reply(message, "Usage: `,setup modlog #channel`"); return; }
-    setGuildSettings(message.guildId, { modLogChannelId: channel.id });
-    await reply(message, `✅ Mod log set to ${channel}.`);
-
+    const ch = message.mentions.channels.first() as TextChannel | undefined;
+    if (!ch) { await reply(message, "usage: `,setup modlog #channel`"); return; }
+    setGuildSettings(message.guildId, { modLogChannelId: ch.id });
+    await reply(message, `mod log set to ${ch}.`);
   } else if (sub === "vanity") {
     const code = args[1];
     const role = message.mentions.roles.first();
-    if (!code || !role) { await reply(message, "Usage: `,setup vanity <code> @role`  e.g. `,setup vanity myserver @VanityRole`"); return; }
-    const clean = code.replace(/https?:\/\/discord\.gg\//i, "").replace(/\//g, "").toLowerCase();
-    setGuildSettings(message.guildId, { vanityUrl: clean, vanityRoleId: role.id });
-    await reply(message, `✅ Vanity configured! Users with \`discord.gg/${clean}\` in their status will receive <@&${role.id}>.`);
-
+    if (!code || !role) { await reply(message, "usage: `,setup vanity <code> @role`"); return; }
+    setGuildSettings(message.guildId, { vanityCode: code, vanityRoleId: role.id });
+    await reply(message, `vanity role set — code: \`${code}\` → ${role}.`);
   } else if (sub === "voicemaster") {
-    const channel = message.mentions.channels.first();
-    if (!channel) { await reply(message, "Usage: `,setup voicemaster #channel`"); return; }
-    setGuildSettings(message.guildId, { voicemasterChannelId: channel.id });
-    await reply(message, `✅ VoiceMaster set! Users joining **${channel.name}** will get their own voice channel.`);
-
+    const ch = message.mentions.channels.first();
+    if (!ch) { await reply(message, "usage: `,setup voicemaster #channel`\nor use `,voicemaster setup` to auto-create everything."); return; }
+    setGuildSettings(message.guildId, { voicemasterChannelId: ch.id });
+    await reply(message, `voicemaster join channel set to ${ch}.`);
   } else if (sub === "prefix") {
-    const prefix = args[1];
-    if (!prefix || prefix.length > 3) { await reply(message, "Usage: `,setup prefix <1-3 chars>`"); return; }
-    setGuildSettings(message.guildId, { prefix });
-    await reply(message, `✅ Prefix changed to \`${prefix}\`.`);
-
+    const p = args[1];
+    if (!p || p.length > 3) { await reply(message, "usage: `,setup prefix <character>`  (max 3 chars)"); return; }
+    setGuildSettings(message.guildId, { prefix: p });
+    await reply(message, `prefix changed to \`${p}\`.`);
   } else if (sub === "levelup") {
-    const channel = message.mentions.channels.first() as TextChannel | undefined;
-    if (!channel) { await reply(message, "Usage: `,setup levelup #channel`"); return; }
-    setGuildSettings(message.guildId, { levelUpChannelId: channel.id });
-    await reply(message, `✅ Level-up announcements will be sent to ${channel}.`);
-
+    const ch = message.mentions.channels.first() as TextChannel | undefined;
+    if (!ch) { await reply(message, "usage: `,setup levelup #channel`"); return; }
+    setGuildSettings(message.guildId, { levelUpChannelId: ch.id });
+    await reply(message, `level-up announcements set to ${ch}.`);
   } else {
-    await reply(message, `Unknown setup option. Run \`,setup view\` to see current config.`);
+    await reply(message, `unknown option — run \`,setup view\` to see current config.`);
   }
 }
 
 export async function handleEmbed(message: Message, args: string[]): Promise<void> {
   if (!message.member?.permissions.has(PermissionFlagsBits.ManageMessages)) {
-    await reply(message, "❌ You need **Manage Messages** permission."); return;
+    await reply(message, "you need **Manage Messages** permission."); return;
   }
   const text = args.join(" ");
-  if (!text) { await reply(message, "Usage: `,embed <text>`  or  `,embed title | description`"); return; }
+  if (!text) { await reply(message, "usage: `,embed <text>`  or  `,embed title | description`"); return; }
   const parts = text.split("|").map((p) => p.trim());
-  const embed = new EmbedBuilder().setColor(0x5865f2).setTimestamp();
+  const embed = new EmbedBuilder().setColor(C.main).setTimestamp();
   if (parts.length >= 2) { embed.setTitle(parts[0]); embed.setDescription(parts[1]); }
   else embed.setDescription(text);
   await (message.channel as TextChannel).send({ embeds: [embed] });
@@ -210,20 +198,22 @@ export async function handleEmbed(message: Message, args: string[]): Promise<voi
 
 export async function handleRoleInfo(message: Message, args: string[]): Promise<void> {
   const role = message.mentions.roles.first() ?? (args[0] ? message.guild?.roles.cache.find((r) => r.name.toLowerCase().includes(args.join(" ").toLowerCase())) : null);
-  if (!role) { await reply(message, "Usage: `,roleinfo @role`"); return; }
-  const color = role.color ? `#${role.color.toString(16).padStart(6, "0").toUpperCase()}` : "Default";
-  const perms = role.permissions.toArray().slice(0, 5).map((p) => `\`${p}\``).join(", ");
+  if (!role) { await reply(message, "usage: `,roleinfo @role`"); return; }
+  const hex = role.color ? `#${role.color.toString(16).padStart(6, "0").toUpperCase()}` : "default";
+  const perms = role.permissions.toArray().slice(0, 6).map((p) => p.toLowerCase().replace(/_/g, " ")).join(", ");
+
   await reply(message, {
-    embeds: [new EmbedBuilder().setColor(role.color || 0x5865f2).setTitle(`🎭 Role: ${role.name}`)
+    embeds: [new EmbedBuilder().setColor(role.color || C.main)
+      .setAuthor({ name: role.name })
       .addFields(
-        { name: "ID", value: role.id, inline: true },
-        { name: "Color", value: color, inline: true },
-        { name: "Position", value: `${role.position}`, inline: true },
-        { name: "Hoisted", value: role.hoist ? "Yes" : "No", inline: true },
-        { name: "Mentionable", value: role.mentionable ? "Yes" : "No", inline: true },
-        { name: "Members", value: `${role.members.size}`, inline: true },
-        { name: "Key Permissions", value: perms || "None", inline: false },
-        { name: "Created", value: `<t:${Math.floor(role.createdTimestamp / 1000)}:R>`, inline: true },
+        { name: "id",          value: role.id,                                                   inline: true },
+        { name: "color",       value: hex,                                                       inline: true },
+        { name: "position",    value: `${role.position}`,                                        inline: true },
+        { name: "hoisted",     value: role.hoist ? "yes" : "no",                                 inline: true },
+        { name: "mentionable", value: role.mentionable ? "yes" : "no",                           inline: true },
+        { name: "members",     value: `${role.members.size}`,                                    inline: true },
+        { name: "created",     value: `<t:${Math.floor(role.createdTimestamp / 1000)}:R>`,       inline: true },
+        { name: "permissions", value: perms || "none" },
       ).setTimestamp()]
   });
 }
@@ -233,33 +223,35 @@ export async function handleBotInfo(message: Message): Promise<void> {
   const uptime = process.uptime();
   const d = Math.floor(uptime / 86400), h = Math.floor((uptime % 86400) / 3600), m = Math.floor((uptime % 3600) / 60);
   const mem = (process.memoryUsage().heapUsed / 1024 / 1024).toFixed(1);
+
   await reply(message, {
-    embeds: [new EmbedBuilder().setColor(0x5865f2).setTitle(`🤖 ${client.user?.username ?? "Bot"} Info`)
+    embeds: [new EmbedBuilder().setColor(C.main)
+      .setAuthor({ name: client.user?.username ?? "bot", iconURL: client.user?.displayAvatarURL() ?? undefined })
       .setThumbnail(client.user?.displayAvatarURL() ?? null)
       .addFields(
-        { name: "Servers", value: `${client.guilds.cache.size}`, inline: true },
-        { name: "Users", value: `${client.users.cache.size}`, inline: true },
-        { name: "Channels", value: `${client.channels.cache.size}`, inline: true },
-        { name: "Uptime", value: `${d}d ${h}h ${m}m`, inline: true },
-        { name: "Memory", value: `${mem} MB`, inline: true },
-        { name: "discord.js", value: "v14", inline: true },
-        { name: "Node.js", value: process.version, inline: true },
+        { name: "servers",    value: `${client.guilds.cache.size}`,   inline: true },
+        { name: "users",      value: `${client.users.cache.size}`,    inline: true },
+        { name: "channels",   value: `${client.channels.cache.size}`, inline: true },
+        { name: "uptime",     value: `${d}d ${h}h ${m}m`,            inline: true },
+        { name: "memory",     value: `${mem} mb`,                     inline: true },
+        { name: "node",       value: process.version,                 inline: true },
       ).setTimestamp()]
   });
 }
 
 export async function handleColor(message: Message, args: string[]): Promise<void> {
   const hex = args[0]?.replace("#", "");
-  if (!hex || !/^[0-9a-fA-F]{6}$/.test(hex)) { await reply(message, "Usage: `,color <hex>`  e.g. `,color #ff5733`"); return; }
+  if (!hex || !/^[0-9a-fA-F]{6}$/.test(hex)) { await reply(message, "usage: `,color <hex>`  e.g. `,color ff5733`"); return; }
   const color = parseInt(hex, 16);
   const r = (color >> 16) & 255, g = (color >> 8) & 255, b = color & 255;
+
   await reply(message, {
-    embeds: [new EmbedBuilder().setColor(color).setTitle(`🎨 #${hex.toUpperCase()}`)
+    embeds: [new EmbedBuilder().setColor(color)
       .addFields(
-        { name: "Hex", value: `#${hex.toUpperCase()}`, inline: true },
-        { name: "RGB", value: `rgb(${r}, ${g}, ${b})`, inline: true },
-        { name: "Decimal", value: `${color}`, inline: true },
-      ).setImage(`https://singlecolorimage.com/get/${hex}/200x60`).setTimestamp()]
+        { name: "hex",     value: `#${hex.toUpperCase()}`, inline: true },
+        { name: "rgb",     value: `${r}, ${g}, ${b}`,      inline: true },
+        { name: "decimal", value: `${color}`,              inline: true },
+      ).setImage(`https://singlecolorimage.com/get/${hex}/300x60`).setTimestamp()]
   });
 }
 
@@ -268,35 +260,42 @@ export async function handleFirstMessage(message: Message, args: string[]): Prom
   try {
     const msgs = await ch.messages.fetch({ limit: 1, after: "0" });
     const first = msgs.first();
-    if (!first) { await reply(message, "❌ Couldn't find the first message."); return; }
+    if (!first) { await reply(message, "couldn't find the first message."); return; }
     await reply(message, {
-      embeds: [new EmbedBuilder().setColor(0x5865f2).setTitle("⏮️ First Message")
-        .setDescription(`[Jump to message](${first.url})`)
+      embeds: [new EmbedBuilder().setColor(C.grey)
+        .setDescription(`[jump to first message](${first.url})`)
         .addFields(
-          { name: "Author", value: `${first.author}`, inline: true },
-          { name: "Sent", value: `<t:${Math.floor(first.createdTimestamp / 1000)}:R>`, inline: true },
-          { name: "Channel", value: `${ch}`, inline: true },
+          { name: "author",  value: `${first.author}`,                                         inline: true },
+          { name: "channel", value: `${ch}`,                                                   inline: true },
+          { name: "sent",    value: `<t:${Math.floor(first.createdTimestamp / 1000)}:R>`,      inline: true },
         ).setTimestamp()]
     });
-  } catch { await reply(message, "❌ Couldn't access that channel."); }
+  } catch { await reply(message, "couldn't access that channel."); }
 }
 
 export async function handlePoll(message: Message, args: string[]): Promise<void> {
   const text = args.join(" ");
-  if (!text) { await reply(message, "Usage: `,poll <question>`  or  `,poll question | option1 | option2 | ...`"); return; }
+  if (!text) { await reply(message, "usage: `,poll <question>`  or  `,poll question | option1 | option2`"); return; }
   const parts = text.split("|").map((p) => p.trim());
   const question = parts[0];
   const options = parts.slice(1);
   const NUMBER_EMOJIS = ["1️⃣","2️⃣","3️⃣","4️⃣","5️⃣","6️⃣","7️⃣","8️⃣","9️⃣","🔟"];
   let embed: EmbedBuilder;
+
   if (options.length >= 2) {
-    const desc = options.map((o, i) => `${NUMBER_EMOJIS[i]} ${o}`).join("\n");
-    embed = new EmbedBuilder().setColor(0x5865f2).setTitle("📊 Poll").setDescription(`**${question}**\n\n${desc}`).setTimestamp().setFooter({ text: `Poll by ${message.author.displayName}` });
+    const desc = options.map((o, i) => `${NUMBER_EMOJIS[i]}  ${o}`).join("\n");
+    embed = new EmbedBuilder().setColor(C.blue)
+      .setDescription(`**${question}**\n\n${desc}`)
+      .setFooter({ text: `poll by ${message.author.displayName}` }).setTimestamp();
   } else {
-    embed = new EmbedBuilder().setColor(0x5865f2).setTitle("📊 Poll").setDescription(`**${question}**`).setTimestamp().setFooter({ text: `Poll by ${message.author.displayName}` });
+    embed = new EmbedBuilder().setColor(C.blue)
+      .setDescription(`**${question}**`)
+      .setFooter({ text: `poll by ${message.author.displayName}` }).setTimestamp();
   }
+
   await message.delete().catch(() => null);
   const poll = await (message.channel as TextChannel).send({ embeds: [embed] });
+
   if (options.length >= 2) {
     for (let i = 0; i < Math.min(options.length, 10); i++) await poll.react(NUMBER_EMOJIS[i]).catch(() => null);
   } else {

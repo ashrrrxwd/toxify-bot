@@ -167,35 +167,71 @@ export const event = {
         case "help": case "h": case "cmds": case "commands": {
           const p = prefix;
           const embed = new EmbedBuilder()
-            .setColor(0x5865f2)
-            .setTitle("📋 All Commands")
-            .setDescription(`Prefix: \`${p}\` — use \`${p}help\` anytime.`)
+            .setColor(0x2b2d31)
+            .setAuthor({
+              name: `${message.client.user?.username ?? "bot"}  •  prefix: ${p}`,
+              iconURL: message.client.user?.displayAvatarURL() ?? undefined,
+            })
             .addFields(
-              { name: "🛡️ Moderation", value: `\`${p}ban\` \`${p}kick\` \`${p}mute\` \`${p}unmute\` \`${p}warn\` \`${p}warnings\` \`${p}purge\` \`${p}unban\` \`${p}softban\` \`${p}tempban\` \`${p}slowmode\` \`${p}lock\` \`${p}unlock\` \`${p}nick\` \`${p}dehoist\`` },
-              { name: "💰 Economy", value: `\`${p}balance\` \`${p}daily\` \`${p}work\` \`${p}deposit\` \`${p}withdraw\` \`${p}rob\` \`${p}leaderboard\` \`${p}give\`\n\`${p}shop\` \`${p}buy\` \`${p}inventory\` \`${p}blackjack\`` },
-              { name: "🎮 Fun", value: `\`${p}coinflip\` \`${p}slots\` \`${p}8ball\` \`${p}rps\` \`${p}pp\` \`${p}iq\` \`${p}gay\` \`${p}ship\` \`${p}rate\`\n\`${p}mock\` \`${p}reverse\` \`${p}uwu\` \`${p}clap\` \`${p}joke\` \`${p}fact\` \`${p}wyr\` \`${p}truth\` \`${p}dare\`` },
-              { name: "🎮 Games", value: `\`${p}tictactoe @user\` — interactive 3x3 board\n\`${p}blackjack <bet>\` — hit or stand card game` },
-              { name: "🎉 Giveaway", value: `\`${p}gstart <dur> <winners> <prize>\` \`${p}gend <id>\` \`${p}greroll <id>\` \`${p}glist\`` },
-              { name: "⭐ Leveling", value: `\`${p}rank [@user]\` — level & XP progress\n\`${p}xplb\` — XP leaderboard` },
-              { name: "📊 Stats", value: `\`${p}stats [@user]\` / \`${p}su [@user]\` — image stats card\n\`${p}sstats\` — server overview` },
-              { name: "🔧 Utility", value: `\`${p}userinfo\` \`${p}serverinfo\` \`${p}roleinfo\` \`${p}botinfo\` \`${p}avatar\`\n\`${p}ping\` \`${p}snipe\` \`${p}embed\` \`${p}role\` \`${p}color\` \`${p}firstmessage\` \`${p}poll\`\n\`${p}afk [reason]\` — set AFK, auto-removes when you chat` },
-              { name: "📝 Custom Commands  *(Manage Server)*", value: `\`${p}cc create <name> <response>\` \`${p}cc delete <name>\` \`${p}cc list\`\nCreate custom responses — use \`{user}\` and \`{server}\` as placeholders` },
-              { name: "🎤 VoiceMaster  *(Manage Server)*", value: `\`${p}voicemaster setup\` — auto-creates category, join-to-create channel, and control panel` },
               {
-                name: "⚙️ Setup  *(Manage Server)*",
+                name: "moderation",
                 value: [
-                  `\`${p}setup welcome #ch [msg]\``,
-                  `\`${p}setup goodbye #ch [msg]\``,
-                  `\`${p}setup autorole @role\``,
-                  `\`${p}setup modlog #ch\``,
-                  `\`${p}setup vanity <code> @role\``,
-                  `\`${p}setup levelup #ch\``,
-                  `\`${p}setup prefix <char>\``,
-                  `\`${p}setup view\``,
-                ].join("  "),
-              }
+                  `\`${p}ban\` \`${p}kick\` \`${p}mute\` \`${p}unmute\` \`${p}warn\` \`${p}warnings\``,
+                  `\`${p}purge\` \`${p}unban\` \`${p}softban\` \`${p}tempban\` \`${p}slowmode\``,
+                  `\`${p}lock\` \`${p}unlock\` \`${p}nick\` \`${p}dehoist\``,
+                ].join("\n"),
+              },
+              {
+                name: "economy",
+                value: [
+                  `\`${p}balance\` \`${p}daily\` \`${p}work\` \`${p}deposit\` \`${p}withdraw\``,
+                  `\`${p}rob\` \`${p}give\` \`${p}leaderboard\` \`${p}shop\` \`${p}buy\` \`${p}inventory\``,
+                ].join("\n"),
+              },
+              {
+                name: "games",
+                value: [
+                  `\`${p}blackjack <bet>\` — hit or stand`,
+                  `\`${p}tictactoe @user\` — 3×3 board with buttons`,
+                  `\`${p}coinflip <h|t> [bet]\` \`${p}slots <bet>\` \`${p}rps <r|p|s>\``,
+                ].join("\n"),
+              },
+              {
+                name: "fun",
+                value: [
+                  `\`${p}8ball\` \`${p}pp\` \`${p}iq\` \`${p}gay\` \`${p}ship\` \`${p}rate\``,
+                  `\`${p}mock\` \`${p}reverse\` \`${p}uwu\` \`${p}clap\` \`${p}joke\` \`${p}fact\` \`${p}wyr\` \`${p}truth\` \`${p}dare\``,
+                ].join("\n"),
+              },
+              {
+                name: "leveling & stats",
+                value: [
+                  `\`${p}rank [@user]\` — level card  •  \`${p}xplb\` — xp leaderboard`,
+                  `\`${p}stats [@user]\` — activity stats  •  \`${p}sstats\` — server overview`,
+                ].join("\n"),
+              },
+              {
+                name: "giveaway",
+                value: `\`${p}gstart <dur> <winners> <prize>\`  \`${p}gend <id>\`  \`${p}greroll <id>\`  \`${p}glist\``,
+              },
+              {
+                name: "utility",
+                value: [
+                  `\`${p}userinfo\` \`${p}serverinfo\` \`${p}roleinfo\` \`${p}botinfo\` \`${p}avatar\``,
+                  `\`${p}ping\` \`${p}snipe\` \`${p}color\` \`${p}firstmessage\` \`${p}poll\` \`${p}embed\` \`${p}role\``,
+                  `\`${p}afk [reason]\` — goes afk, auto-clears when you chat`,
+                ].join("\n"),
+              },
+              {
+                name: "custom commands  /  voicemaster  /  setup",
+                value: [
+                  `\`${p}cc create|delete|list\` — custom text triggers with \`{user}\` \`{server}\` placeholders`,
+                  `\`${p}voicemaster setup\` — join-to-create voice + control panel`,
+                  `\`${p}setup welcome|goodbye|autorole|modlog|vanity|levelup|prefix|view\``,
+                ].join("\n"),
+              },
             )
-            .setFooter({ text: "Use /commands for this same list as a slash command" })
+            .setFooter({ text: `/${p.trim()}commands also works as a slash command` })
             .setTimestamp();
           await message.reply({ embeds: [embed] }).catch(() => null);
           break;
