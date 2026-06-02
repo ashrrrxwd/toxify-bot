@@ -273,3 +273,29 @@ export function getVoiceRank(userId: string, guildId: string): number {
   });
   return rank;
 }
+
+export function getMessageDailyHistory(userId: string, guildId: string, days = 14): number[] {
+  const key = `${guildId}:${userId}`;
+  const logs = messageLogs.get(key) ?? [];
+  const result = new Array(days).fill(0);
+  const now = Date.now();
+  logs.forEach((m) => {
+    const dayIndex = Math.floor((now - m.timestamp) / 86_400_000);
+    if (dayIndex >= 0 && dayIndex < days) result[days - 1 - dayIndex]++;
+  });
+  return result;
+}
+
+export function getVoiceDailyHistory(userId: string, guildId: string, days = 14): number[] {
+  const key = `${guildId}:${userId}`;
+  const sessions = (voiceSessions.get(key) ?? []);
+  const result = new Array(days).fill(0);
+  const now = Date.now();
+  sessions.forEach((s) => {
+    const dayIndex = Math.floor((now - s.endTime) / 86_400_000);
+    if (dayIndex >= 0 && dayIndex < days) result[days - 1 - dayIndex] += s.durationMs / 3_600_000;
+  });
+  const active = activeVoice.get(key);
+  if (active) result[days - 1] += (now - active.startTime) / 3_600_000;
+  return result;
+}
