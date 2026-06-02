@@ -4,6 +4,8 @@ import {
   EmbedBuilder, ButtonBuilder, ButtonStyle, AttachmentBuilder, StringSelectMenuInteraction,
 } from "discord.js";
 import { buildCategoryEmbed, helpSelectMenu, type Category } from "../commands/prefix/help.js";
+import { getQueue, deleteQueue } from "../music/queue.js";
+import { playNext } from "../music/player.js";
 import { execute as executeCommands } from "../commands/slash/commands.js";
 import {
   getVoicemasterOwner, getBJGame, deleteBJGame, setEconomyUser, getEconomyUser,
@@ -404,6 +406,28 @@ export const event = {
       // XP / rank buttons
       if (customId.startsWith("xp_")) {
         try { await handleXPButton(btn); } catch (err) { logger.warn({ err }, "XP button error"); }
+        return;
+      }
+
+      // Music NowPlaying buttons
+      if (customId === "music_pause" || customId === "music_skip" || customId === "music_stop") {
+        const guildId = btn.guildId;
+        if (!guildId) { await btn.reply({ content: "guild not found.", ephemeral: true }); return; }
+        const q = getQueue(guildId);
+        if (!q?.current) { await btn.reply({ content: "nothing is playing.", ephemeral: true }); return; }
+        await btn.deferUpdate();
+        if (customId === "music_pause") {
+          const paused = q.player.pause();
+          await btn.followUp({ content: paused ? "paused." : "already paused.", ephemeral: true });
+        } else if (customId === "music_skip") {
+          const title = q.current.title;
+          q.player.stop();
+          await btn.followUp({ content: `skipped **${title}**.`, ephemeral: true });
+        } else {
+          q.tracks = []; q.loop = "off";
+          deleteQueue(guildId);
+          await btn.followUp({ content: "stopped and left.", ephemeral: true });
+        }
         return;
       }
 

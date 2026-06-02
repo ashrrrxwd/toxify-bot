@@ -185,7 +185,6 @@ export async function handleGive(message: Message, args: string[]): Promise<void
 // ── Shop ──────────────────────────────────────────────────────────────────
 
 import { SHOP_ITEMS, getInventory, addInventoryItem, createBJGame } from "../../store.js";
-import { ActionRowBuilder, ButtonBuilder, ButtonStyle } from "discord.js";
 
 export async function handleShop(message: Message): Promise<void> {
   const lines = SHOP_ITEMS.map((i) => `**${i.name}**  —  ${i.price.toLocaleString()} coins\n${i.description}`);

@@ -1,0 +1,1 @@
+- [Music deps on Replit](music-deps.md) — @discordjs/voice transitive deps need careful handling; several patterns for build failures documented.

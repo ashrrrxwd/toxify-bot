@@ -12,6 +12,10 @@ import { handleVoicemaster } from "../commands/prefix/voicemaster.js";
 import { handleAFK, handleAFKCheck } from "../commands/prefix/afk.js";
 import { handleCC } from "../commands/prefix/customcmds.js";
 import { handleTicTacToe } from "../commands/prefix/tictactoe.js";
+import {
+  handlePlay, handleSkip, handleStop, handlePause, handleResume,
+  handleQueue, handleNowPlaying, handleVolume, handleLoop, handleShuffle, handleLeave,
+} from "../commands/prefix/music.js";
 import { logger } from "../../lib/logger.js";
 
 export const event = {
@@ -180,6 +184,19 @@ export const event = {
         case "poll":              await handlePoll(message, args); break;
         case "afk":               await handleAFK(message, args); break;
         case "cc":                await handleCC(message, args); break;
+
+        // Music
+        case "play": case "p":                    await handlePlay(message, args); break;
+        case "skip": case "sk": case "next":      await handleSkip(message); break;
+        case "stop":                              await handleStop(message); break;
+        case "pause":                             await handlePause(message); break;
+        case "resume": case "unpause":            await handleResume(message); break;
+        case "queue": case "q":                   await handleQueue(message); break;
+        case "nowplaying": case "np":             await handleNowPlaying(message); break;
+        case "volume": case "vol":                await handleVolume(message, args); break;
+        case "loop":                              await handleLoop(message, args); break;
+        case "shuffle":                           await handleShuffle(message); break;
+        case "leave": case "dc": case "disconnect": await handleLeave(message); break;
 
         // VoiceMaster
         case "voicemaster": case "vm": await handleVoicemaster(message, args); break;

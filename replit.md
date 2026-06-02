@@ -115,6 +115,21 @@ A feature-rich Discord bot similar to Greed/greed.best with moderation, economy,
 | `levelup #ch` | Level-up announcement channel |
 | `view` | Show current config |
 
+### Music
+| Command | Aliases | Description |
+|---|---|---|
+| `,play <query\|URL>` | `,p` | Search YouTube or paste a link |
+| `,skip` | `,sk`, `,next` | Skip current track |
+| `,stop` | — | Stop playback and leave |
+| `,pause` | — | Pause playback |
+| `,resume` | `,unpause` | Resume playback |
+| `,queue` | `,q` | Show the queue |
+| `,nowplaying` | `,np` | Now-playing card with ⏸/⏭/⏹ buttons |
+| `,volume <1-150>` | `,vol` | Adjust volume |
+| `,loop [off\|track\|queue]` | — | Cycle or set loop mode |
+| `,shuffle` | — | Shuffle the queue |
+| `,leave` | `,dc`, `,disconnect` | Leave voice channel |
+
 ### Slash commands (only 2 remain)
 - `/commands` — shows full command list (ephemeral)
 - `/cmds` — same as above

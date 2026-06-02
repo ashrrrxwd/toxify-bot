@@ -119,9 +119,9 @@ export async function handleSetup(message: Message, args: string[]): Promise<voi
       `prefix           ${settings.prefix ?? ","}`,
       `welcome          ${settings.welcomeChannelId ? `<#${settings.welcomeChannelId}>` : "not set"}`,
       `goodbye          ${settings.goodbyeChannelId ? `<#${settings.goodbyeChannelId}>` : "not set"}`,
-      `autorole         ${settings.autoroleId ? `<@&${settings.autoroleId}>` : "not set"}`,
+      `autorole         ${settings.autoRoleId ? `<@&${settings.autoRoleId}>` : "not set"}`,
       `mod log          ${settings.modLogChannelId ? `<#${settings.modLogChannelId}>` : "not set"}`,
-      `vanity           ${settings.vanityCode ? `${settings.vanityCode} → <@&${settings.vanityRoleId}>` : "not set"}`,
+      `vanity           ${settings.vanityUrl ? `${settings.vanityUrl} → <@&${settings.vanityRoleId}>` : "not set"}`,
       `level-up         ${settings.levelUpChannelId ? `<#${settings.levelUpChannelId}>` : "not set"}`,
       `voicemaster      ${settings.voicemasterCategoryId ? "configured" : "not set"}`,
     ];
@@ -149,7 +149,7 @@ export async function handleSetup(message: Message, args: string[]): Promise<voi
   } else if (sub === "autorole") {
     const role = message.mentions.roles.first();
     if (!role) { await reply(message, "usage: `,setup autorole @role`"); return; }
-    setGuildSettings(message.guildId, { autoroleId: role.id });
+    setGuildSettings(message.guildId, { autoRoleId: role.id });
     await reply(message, `autorole set to ${role}.`);
   } else if (sub === "modlog") {
     const ch = message.mentions.channels.first() as TextChannel | undefined;
@@ -160,7 +160,7 @@ export async function handleSetup(message: Message, args: string[]): Promise<voi
     const code = args[1];
     const role = message.mentions.roles.first();
     if (!code || !role) { await reply(message, "usage: `,setup vanity <code> @role`"); return; }
-    setGuildSettings(message.guildId, { vanityCode: code, vanityRoleId: role.id });
+    setGuildSettings(message.guildId, { vanityUrl: code, vanityRoleId: role.id });
     await reply(message, `vanity role set — code: \`${code}\` → ${role}.`);
   } else if (sub === "voicemaster") {
     const ch = message.mentions.channels.first();

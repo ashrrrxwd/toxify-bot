@@ -11,6 +11,7 @@ export const CATEGORIES = [
   { value: "giveaway",   label: "Giveaway",         emoji: "🎁", description: "start, end, reroll, list…"           },
   { value: "utility",    label: "Utility",          emoji: "🔧", description: "userinfo, avatar, ping, snipe, poll…" },
   { value: "setup",      label: "Setup & Custom",   emoji: "⚙️", description: "welcome, autorole, prefix, voicemaster…" },
+  { value: "music",      label: "Music",            emoji: "🎵", description: "play, skip, queue, loop, volume…"        },
 ] as const;
 
 export type Category = (typeof CATEGORIES)[number]["value"];
@@ -115,6 +116,20 @@ export function buildCategoryEmbed(category: Category, prefix: string, botName: 
         `\`${p}firstmessage [@user]\`  •  \`${p}poll <question> | opt1 | opt2…\``,
         `\`${p}embed <title | desc>\`  •  \`${p}role add|remove @user @role\``,
         `\`${p}afk [reason]\` — set AFK, auto-clears when you send a message`,
+      ],
+    },
+    music: {
+      name: "🎵 Music",
+      lines: [
+        `\`${p}play <query|URL>\` — search YouTube or paste a link to play`,
+        `\`${p}skip\` — skip current track  •  \`${p}stop\` — stop & leave`,
+        `\`${p}pause\`  •  \`${p}resume\`  •  \`${p}leave\``,
+        `\`${p}queue\` — show the current queue`,
+        `\`${p}nowplaying\` — show what's playing (with pause/skip/stop buttons)`,
+        `\`${p}volume <1-150>\` — adjust playback volume`,
+        `\`${p}loop [off|track|queue]\` — cycle loop mode`,
+        `\`${p}shuffle\` — shuffle the queue`,
+        `YouTube search, direct links, and playlist URLs are all supported.`,
       ],
     },
     setup: {

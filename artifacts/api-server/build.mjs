@@ -97,6 +97,18 @@ async function buildAll() {
       "wrangler",
       "zeromq",
       "zeromq-prebuilt",
+      // @discordjs/voice transitive native / optional deps
+      "ffmpeg-static",
+      "play-opus",
+      "play-audio",
+      "@snazzah/davey",
+      "@snazzah/davey-linux-x64-gnu",
+      "opusscript",
+      "@discordjs/opus",
+      "prism-media",
+      // ytdl-core — external to avoid ESM/CJS bundling issues
+      "@distube/ytdl-core",
+      "youtube-sr",
       "playwright",
       "puppeteer",
       "puppeteer-core",

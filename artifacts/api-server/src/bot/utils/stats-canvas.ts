@@ -1,8 +1,8 @@
 // @ts-ignore - @napi-rs/canvas is externalized in build
 import { createCanvas, loadImage, GlobalFonts, type SKRSContext2D } from "@napi-rs/canvas";
 
-// Load system fonts once
-try { GlobalFonts.loadSystemFonts(); } catch { /* ok */ }
+// Load system fonts once (API varies by version)
+try { (GlobalFonts as any).loadSystemFonts?.(); } catch { /* ok */ }
 
 // ── Color palette ──────────────────────────────────────────────────────────
 const C = {
