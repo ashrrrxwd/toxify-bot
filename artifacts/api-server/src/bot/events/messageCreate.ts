@@ -39,10 +39,10 @@ export const event = {
 
         if (dest) {
           const embed = new EmbedBuilder()
-            .setColor(0x9b59b6)
-            .setTitle("⭐ Level Up!")
-            .setDescription(`${message.author} reached **Level ${result.newLevel}**! 🎉`)
-            .setThumbnail(message.author.displayAvatarURL())
+            .setColor(0x6c5ce7)
+            .setAuthor({ name: `level up  —  ${message.author.username}`, iconURL: message.author.displayAvatarURL() })
+            .setDescription(`${message.author} reached **level ${result.newLevel}** 💬`)
+            .setFooter({ text: "earned from messages" })
             .setTimestamp();
           await dest.send({ embeds: [embed] }).catch(() => null);
         }
