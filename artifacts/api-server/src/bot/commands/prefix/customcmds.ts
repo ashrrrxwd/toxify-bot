@@ -12,7 +12,7 @@ const RESERVED = new Set([
   "withdraw","with","rob","leaderboard","lb","top","give","pay","coinflip","cf","flip",
   "slots","slot","8ball","eightball","rps","gstart","gend","greroll","glist","giveaway",
   "rank","level","xp","xplb","ranklist","toplevel","stats","su","sstats","serverstats",
-  "userinfo","ui","whois","serverinfo","si","guild","avatar","av","pfp","ping","snipe","s",
+  "userinfo","ui","whois","serverinfo","si","guild","avatar","av","pfp","ping","snipe","s","clearsnipe","cs",
   "role","setup","embed","help","h","cmds","commands","voicemaster","vm","cc","afk",
   "pp","iq","gay","ship","rate","mock","reverse","uwu","clap","joke","fact","wyr","truth",
   "dare","tictactoe","ttt","softban","tempban","nick","dehoist","modlogs","blackjack","bj",

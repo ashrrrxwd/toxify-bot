@@ -7,7 +7,7 @@ import { handleCoinflip, handleSlots, handle8ball, handleRPS, handlePP, handleIQ
 import { handleRank, handleXPLeaderboard } from "../commands/prefix/level.js";
 import { handleUserStats, handleServerStats } from "../commands/prefix/stats.js";
 import { handleGiveawayStart, handleGiveawayEnd, handleGiveawayReroll, handleGiveawayList } from "../commands/prefix/giveaway.js";
-import { handleUserInfo, handleServerInfo, handleAvatar, handlePing, handleSnipe, handleRole, handleSetup, handleEmbed, handleRoleInfo, handleBotInfo, handleColor, handleFirstMessage, handlePoll } from "../commands/prefix/util.js";
+import { handleUserInfo, handleServerInfo, handleAvatar, handlePing, handleSnipe, handleClearSnipe, handleRole, handleSetup, handleEmbed, handleRoleInfo, handleBotInfo, handleColor, handleFirstMessage, handlePoll } from "../commands/prefix/util.js";
 import { handleVoicemaster } from "../commands/prefix/voicemaster.js";
 import { handleAFK, handleAFKCheck } from "../commands/prefix/afk.js";
 import { handleCC } from "../commands/prefix/customcmds.js";
@@ -194,6 +194,7 @@ export const event = {
         case "avatar": case "av": case "pfp": await handleAvatar(message, args); break;
         case "ping":              await handlePing(message); break;
         case "snipe": case "s":   await handleSnipe(message); break;
+        case "clearsnipe": case "cs": await handleClearSnipe(message); break;
         case "role":              await handleRole(message, args); break;
         case "setup":             await handleSetup(message, args); break;
 

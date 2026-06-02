@@ -108,6 +108,10 @@ export function getSnipe(channelId: string): SnipedMessage | undefined {
   return sniped.get(channelId);
 }
 
+export function clearSnipe(channelId: string): boolean {
+  return sniped.delete(channelId);
+}
+
 // ── VoiceMaster ────────────────────────────────────────────────────────────
 
 export function addVoicemasterChannel(channelId: string, ownerId: string): void {

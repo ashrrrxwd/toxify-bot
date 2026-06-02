@@ -1,5 +1,5 @@
 import { Message, EmbedBuilder, PermissionFlagsBits, TextChannel } from "discord.js";
-import { getGuildSettings, setGuildSettings, getSnipe } from "../../store.js";
+import { getGuildSettings, setGuildSettings, getSnipe, clearSnipe } from "../../store.js";
 
 const C = { main: 0x2b2d31, blue: 0x3b82f6, purple: 0x6c5ce7, gold: 0xf0b132, grey: 0x4e5058, green: 0x27ae60 };
 
@@ -70,6 +70,11 @@ export async function handlePing(message: Message): Promise<void> {
   const msg = await message.reply("…").catch(() => null);
   if (!msg) return;
   await msg.edit(`**${Date.now() - start}ms** roundtrip  •  **${message.client.ws.ping}ms** ws`);
+}
+
+export async function handleClearSnipe(message: Message): Promise<void> {
+  const had = clearSnipe(message.channelId);
+  await reply(message, had ? "snipe cleared for this channel." : "nothing to clear.");
 }
 
 export async function handleSnipe(message: Message): Promise<void> {
