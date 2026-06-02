@@ -11,10 +11,16 @@ async function getYtdl(): Promise<typeof import("@distube/ytdl-core")> {
   return ytdlMod.default ?? ytdlMod;
 }
 
-let yt: typeof import("youtube-sr") | null = null;
+// youtube-sr: the search API lives on the named `YouTube` export, not on `default`
+let ytSearch: { search: (q: string, opts: object) => Promise<any[]>; getPlaylist: (url: string, opts: object) => Promise<any> } | null = null;
 async function getYT() {
-  if (!yt) yt = await import("youtube-sr");
-  return yt;
+  if (!ytSearch) {
+    const mod = await import("youtube-sr");
+    // Named export `YouTube` contains search/getPlaylist
+    const yt: any = (mod as any).YouTube ?? (mod as any).default ?? mod;
+    ytSearch = yt;
+  }
+  return ytSearch!;
 }
 
 function fmtDuration(sec: number): string {
@@ -50,8 +56,7 @@ export async function handlePlay(message: Message, args: string[]): Promise<void
 
   try {
     const lib = await getYtdl();
-    const ytLib = await getYT();
-    const YouTube = (ytLib as any).default ?? ytLib;
+    const YouTube = await getYT();
 
     const isUrl = /^https?:\/\//i.test(query);
     const isPlaylistUrl = /[?&]list=/.test(query);

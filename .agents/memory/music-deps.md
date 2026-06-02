@@ -6,6 +6,12 @@ description: How to make @discordjs/voice + ytdl-core work in the esbuild ESM bu
 ## The rule
 Use `@distube/ytdl-core` + `youtube-sr` for audio streaming and search (both pure JS). Do NOT use `play-dl` — it pulls in `@snazzah/davey` (a native addon that pnpm skips as an optional peer, causing runtime `ERR_MODULE_NOT_FOUND`).
 
+## youtube-sr import gotcha
+`youtube-sr`'s search/getPlaylist API lives on the **named export `YouTube`**, not on `default`. The module namespace has keys: `Channel, Formatter, Playlist, YouTube, Video, default, module.exports`. Always extract it as: `const yt = mod.YouTube ?? mod.default ?? mod`. Using `mod.default ?? mod` returns the namespace object (not `YouTube`), and calling `.search()` on it throws "not a function".
+
+## ytdl-core decipher warnings
+`@distube/ytdl-core` prints "Could not parse decipher function / Stream URLs will be missing" on every `getInfo` call as of v4.16.12 (latest). Despite the warning, audio-only stream URLs **are** still present and playback works. The warnings are noise from a stale internal parser — ignore them.
+
 ## Why
 - `@discordjs/opus` native build fails on Replit's NixOS sandbox.
 - `play-dl` requires `@snazzah/davey` (native WASM/native addon) which pnpm does NOT install by default when it's an optional peer → runtime crash.
