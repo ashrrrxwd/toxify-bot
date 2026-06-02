@@ -171,6 +171,10 @@ export async function handleQuickRole(message: Message, args: string[]): Promise
   }
   if (!role) { await reply(message, "couldn't resolve that role."); return; }
   if (!role.editable) { await reply(message, `i can't manage **${role.name}** — it's above my highest role.`); return; }
+  const me = message.guild.members.me;
+  if (me && target.id !== message.guild.ownerId && me.roles.highest.comparePositionTo(target.roles.highest) <= 0 && target.id !== me.id) {
+    await reply(message, `i can't modify **${target.user.tag}** — their highest role is above (or equal to) mine.`); return;
+  }
 
   try {
     if (target.roles.cache.has(role.id)) {
@@ -226,8 +230,16 @@ export async function handleSetup(message: Message, args: string[]): Promise<voi
   } else if (sub === "autorole") {
     const role = message.mentions.roles.first();
     if (!role) { await reply(message, "usage: `,setup autorole @role`"); return; }
+    const me = message.guild?.members.me;
+    if (!me?.permissions.has(PermissionFlagsBits.ManageRoles)) {
+      await reply(message, "⚠️ i don't have the **Manage Roles** permission, so i can't assign roles. give me that permission first."); return;
+    }
+    if (role.managed) { await reply(message, `⚠️ **${role.name}** is managed by an integration/bot and can't be assigned manually.`); return; }
+    if (me.roles.highest.comparePositionTo(role) <= 0) {
+      await reply(message, `⚠️ **${role.name}** is **higher than (or equal to) my highest role**, so Discord won't let me assign it. Move my role above it in **Server Settings → Roles**, then try again.`); return;
+    }
     setGuildSettings(message.guildId, { autoRoleId: role.id });
-    await reply(message, `autorole set to ${role}.`);
+    await reply(message, `✅ autorole set to ${role} — new members will automatically receive this role.`);
   } else if (sub === "modlog") {
     const ch = message.mentions.channels.first() as TextChannel | undefined;
     if (!ch) { await reply(message, "usage: `,setup modlog #channel`"); return; }

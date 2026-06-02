@@ -10,9 +10,19 @@ export const event = {
 
     // ── Auto-role ─────────────────────────────────────────────────────────
     if (settings.autoRoleId) {
-      await member.roles.add(settings.autoRoleId).catch((err) =>
-        logger.warn({ err, guildId: member.guild.id }, "Failed to assign auto-role"),
-      );
+      try {
+        await member.roles.add(settings.autoRoleId);
+      } catch (err) {
+        logger.warn({ err, guildId: member.guild.id }, "Failed to assign auto-role");
+        const logChId = settings.modLogChannelId ?? settings.serverLogChannelId;
+        const logCh = logChId ? (member.guild.channels.cache.get(logChId) as TextChannel | undefined) : undefined;
+        await logCh?.send({
+          embeds: [new EmbedBuilder().setColor(0xc0392b)
+            .setTitle("⚠️ Autorole failed")
+            .setDescription(`Couldn't give <@&${settings.autoRoleId}> to <@${member.id}>.\n\nMake sure i have **Manage Roles** and that my role is **above** the autorole in **Server Settings → Roles**.`)
+            .setTimestamp()],
+        }).catch(() => null);
+      }
     }
 
     // ── Welcome message ───────────────────────────────────────────────────
