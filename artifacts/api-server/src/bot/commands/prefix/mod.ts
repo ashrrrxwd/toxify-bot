@@ -1,4 +1,4 @@
-import { Message, EmbedBuilder, PermissionFlagsBits, TextChannel } from "discord.js";
+import { Message, EmbedBuilder, PermissionFlagsBits, TextChannel, GuildMember, ChannelType } from "discord.js";
 import { addWarning, getWarnings, removeWarning, clearWarnings } from "../../store.js";
 import { randomUUID } from "crypto";
 
@@ -281,4 +281,208 @@ export async function handleDehoist(message: Message): Promise<void> {
     }
   }
   await message.reply(`dehoisted **${count}** member${count !== 1 ? "s" : ""}.`).catch(() => null);
+}
+
+// ── ,nuke ──────────────────────────────────────────────────────────────────
+
+export async function handleNuke(message: Message): Promise<void> {
+  if (!message.member?.permissions.has(PermissionFlagsBits.ManageChannels)) {
+    await reply(message, "you need **Manage Channels** permission."); return;
+  }
+  const ch = message.channel as TextChannel;
+  const pos = ch.position;
+  const cloned = await ch.clone({ reason: `Nuke by ${message.author.tag}` });
+  await cloned.setPosition(pos).catch(() => null);
+  await ch.delete(`Nuke by ${message.author.tag}`).catch(() => null);
+  await cloned.send({
+    embeds: [new EmbedBuilder().setColor(C.red)
+      .setDescription("💥 channel nuked.")
+      .setFooter({ text: `by ${message.author.tag}` }).setTimestamp()],
+  }).catch(() => null);
+}
+
+// ── ,hide / ,unhide ────────────────────────────────────────────────────────
+
+export async function handleHide(message: Message, args: string[]): Promise<void> {
+  if (!message.member?.permissions.has(PermissionFlagsBits.ManageChannels)) {
+    await reply(message, "you need **Manage Channels** permission."); return;
+  }
+  const ch = (message.mentions.channels.first() as TextChannel | undefined) ?? (message.channel as TextChannel);
+  const everyone = message.guild?.roles.everyone;
+  if (!everyone) return;
+  await ch.permissionOverwrites.edit(everyone, { ViewChannel: false });
+  await reply(message, `${ch} is now **hidden** from @everyone.`);
+}
+
+export async function handleUnhide(message: Message, args: string[]): Promise<void> {
+  if (!message.member?.permissions.has(PermissionFlagsBits.ManageChannels)) {
+    await reply(message, "you need **Manage Channels** permission."); return;
+  }
+  const ch = (message.mentions.channels.first() as TextChannel | undefined) ?? (message.channel as TextChannel);
+  const everyone = message.guild?.roles.everyone;
+  if (!everyone) return;
+  await ch.permissionOverwrites.edit(everyone, { ViewChannel: null });
+  await reply(message, `${ch} is now **visible** to @everyone.`);
+}
+
+// ── ,imute / ,iunmute ──────────────────────────────────────────────────────
+
+export async function handleImute(message: Message, args: string[]): Promise<void> {
+  if (!message.member?.permissions.has(PermissionFlagsBits.ManageMessages)) {
+    await reply(message, "you need **Manage Messages** permission."); return;
+  }
+  const target = message.mentions.members?.first();
+  if (!target) { await reply(message, "usage: `,imute @user`"); return; }
+  const ch = message.channel as TextChannel;
+  await ch.permissionOverwrites.edit(target.id, { AttachFiles: false, EmbedLinks: false });
+  await reply(message, { embeds: [modEmbed(C.yellow, target.user, "image-muted in this channel", "no reason provided", message.author.tag)] });
+}
+
+export async function handleIunmute(message: Message, args: string[]): Promise<void> {
+  if (!message.member?.permissions.has(PermissionFlagsBits.ManageMessages)) {
+    await reply(message, "you need **Manage Messages** permission."); return;
+  }
+  const target = message.mentions.members?.first();
+  if (!target) { await reply(message, "usage: `,iunmute @user`"); return; }
+  const ch = message.channel as TextChannel;
+  await ch.permissionOverwrites.edit(target.id, { AttachFiles: null, EmbedLinks: null });
+  await reply(message, `image-unmuted **${target.user.tag}** in ${ch}.`);
+}
+
+// ── voice actions ──────────────────────────────────────────────────────────
+
+async function fetchMember(message: Message): Promise<GuildMember | null> {
+  const user = message.mentions.users.first();
+  if (!user) return null;
+  return message.guild?.members.fetch(user.id).catch(() => null) ?? null;
+}
+
+export async function handleVcmute(message: Message): Promise<void> {
+  if (!message.member?.permissions.has(PermissionFlagsBits.MuteMembers)) {
+    await reply(message, "you need **Mute Members** permission."); return;
+  }
+  const m = await fetchMember(message);
+  if (!m) { await reply(message, "usage: `,vcmute @user`"); return; }
+  if (!m.voice.channel) { await reply(message, "that user is not in a voice channel."); return; }
+  await m.voice.setMute(true, `VC mute by ${message.author.tag}`);
+  await reply(message, { embeds: [modEmbed(C.yellow, m.user, "voice muted", "no reason provided", message.author.tag)] });
+}
+
+export async function handleVcunmute(message: Message): Promise<void> {
+  if (!message.member?.permissions.has(PermissionFlagsBits.MuteMembers)) {
+    await reply(message, "you need **Mute Members** permission."); return;
+  }
+  const m = await fetchMember(message);
+  if (!m) { await reply(message, "usage: `,vcunmute @user`"); return; }
+  if (!m.voice.channel) { await reply(message, "that user is not in a voice channel."); return; }
+  await m.voice.setMute(false, `VC unmute by ${message.author.tag}`);
+  await reply(message, `voice-unmuted **${m.user.tag}**.`);
+}
+
+export async function handleVcdeafen(message: Message): Promise<void> {
+  if (!message.member?.permissions.has(PermissionFlagsBits.DeafenMembers)) {
+    await reply(message, "you need **Deafen Members** permission."); return;
+  }
+  const m = await fetchMember(message);
+  if (!m) { await reply(message, "usage: `,vcdeafen @user`"); return; }
+  if (!m.voice.channel) { await reply(message, "that user is not in a voice channel."); return; }
+  await m.voice.setDeaf(true, `VC deafen by ${message.author.tag}`);
+  await reply(message, { embeds: [modEmbed(C.yellow, m.user, "voice deafened", "no reason provided", message.author.tag)] });
+}
+
+export async function handleVcundeafen(message: Message): Promise<void> {
+  if (!message.member?.permissions.has(PermissionFlagsBits.DeafenMembers)) {
+    await reply(message, "you need **Deafen Members** permission."); return;
+  }
+  const m = await fetchMember(message);
+  if (!m) { await reply(message, "usage: `,vcundeafen @user`"); return; }
+  if (!m.voice.channel) { await reply(message, "that user is not in a voice channel."); return; }
+  await m.voice.setDeaf(false, `VC undeafen by ${message.author.tag}`);
+  await reply(message, `voice-undeafened **${m.user.tag}**.`);
+}
+
+export async function handleVckick(message: Message): Promise<void> {
+  if (!message.member?.permissions.has(PermissionFlagsBits.MoveMembers)) {
+    await reply(message, "you need **Move Members** permission."); return;
+  }
+  const m = await fetchMember(message);
+  if (!m) { await reply(message, "usage: `,vckick @user`"); return; }
+  if (!m.voice.channel) { await reply(message, "that user is not in a voice channel."); return; }
+  await m.voice.disconnect(`VC kick by ${message.author.tag}`);
+  await reply(message, `disconnected **${m.user.tag}** from voice.`);
+}
+
+// ── ,strip ─────────────────────────────────────────────────────────────────
+
+export async function handleStrip(message: Message): Promise<void> {
+  if (!message.member?.permissions.has(PermissionFlagsBits.ManageRoles)) {
+    await reply(message, "you need **Manage Roles** permission."); return;
+  }
+  const target = message.mentions.members?.first();
+  if (!target) { await reply(message, "usage: `,strip @user`"); return; }
+  if (!target.manageable) { await reply(message, "i cannot manage that user's roles."); return; }
+  const toRemove = target.roles.cache.filter((r) => !r.managed && r.id !== message.guild?.roles.everyone.id);
+  if (toRemove.size === 0) { await reply(message, `**${target.user.tag}** has no removable roles.`); return; }
+  await target.roles.remove(toRemove, `Strip by ${message.author.tag}`);
+  await reply(message, {
+    embeds: [modEmbed(C.orange, target.user, `stripped **${toRemove.size}** role${toRemove.size !== 1 ? "s" : ""}`, "no reason provided", message.author.tag)],
+  });
+}
+
+// ── ,roleall / ,unroleall ──────────────────────────────────────────────────
+
+export async function handleRoleall(message: Message, args: string[]): Promise<void> {
+  if (!message.member?.permissions.has(PermissionFlagsBits.ManageRoles)) {
+    await reply(message, "you need **Manage Roles** permission."); return;
+  }
+  const role = message.mentions.roles.first();
+  if (!role) { await reply(message, "usage: `,roleall @role`"); return; }
+  if (role.managed) { await reply(message, "cannot assign managed/bot roles."); return; }
+  const status = await reply(message, `adding **${role.name}** to all members…`);
+  const members = await message.guild!.members.fetch();
+  let count = 0;
+  for (const [, m] of members) {
+    if (m.user.bot || m.roles.cache.has(role.id) || !m.manageable) continue;
+    await m.roles.add(role, `Roleall by ${message.author.tag}`).catch(() => null);
+    count++;
+  }
+  await (status as any)?.edit?.(`added **${role.name}** to **${count}** member${count !== 1 ? "s" : ""}.`).catch(() => null);
+}
+
+export async function handleUnroleall(message: Message, args: string[]): Promise<void> {
+  if (!message.member?.permissions.has(PermissionFlagsBits.ManageRoles)) {
+    await reply(message, "you need **Manage Roles** permission."); return;
+  }
+  const role = message.mentions.roles.first();
+  if (!role) { await reply(message, "usage: `,unroleall @role`"); return; }
+  if (role.managed) { await reply(message, "cannot remove managed/bot roles."); return; }
+  const status = await reply(message, `removing **${role.name}** from all members…`);
+  const members = await message.guild!.members.fetch();
+  let count = 0;
+  for (const [, m] of members) {
+    if (!m.roles.cache.has(role.id) || !m.manageable) continue;
+    await m.roles.remove(role, `Unroleall by ${message.author.tag}`).catch(() => null);
+    count++;
+  }
+  await (status as any)?.edit?.(`removed **${role.name}** from **${count}** member${count !== 1 ? "s" : ""}.`).catch(() => null);
+}
+
+// ── ,banlist ───────────────────────────────────────────────────────────────
+
+export async function handleBanlist(message: Message): Promise<void> {
+  if (!message.member?.permissions.has(PermissionFlagsBits.BanMembers)) {
+    await reply(message, "you need **Ban Members** permission."); return;
+  }
+  const bans = await message.guild!.bans.fetch();
+  if (bans.size === 0) { await reply(message, "no bans on record."); return; }
+  const lines = [...bans.values()].slice(0, 30).map((b, i) =>
+    `\`${i + 1}\` **${b.user.tag}** (\`${b.user.id}\`)${b.reason ? ` — ${b.reason}` : ""}`,
+  );
+  await reply(message, {
+    embeds: [new EmbedBuilder().setColor(C.red)
+      .setTitle(`ban list — ${message.guild!.name}`)
+      .setDescription(lines.join("\n"))
+      .setFooter({ text: `${bans.size} total ban${bans.size !== 1 ? "s" : ""}${bans.size > 30 ? " (showing first 30)" : ""}` })
+      .setTimestamp()],
+  });
 }

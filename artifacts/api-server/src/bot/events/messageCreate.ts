@@ -1,7 +1,7 @@
 import { Events, Message, EmbedBuilder, TextChannel } from "discord.js";
 import { buildLandingEmbed, helpSelectMenu } from "../commands/prefix/help.js";
 import { getGuildSettings, setGuildSettings, addXP, isOnXPCooldown, setXPCooldown, logMessage, getCustomCommand, getLevelUpCaseRewards, addCase, getCaseTypeById } from "../store.js";
-import { handleBan, handleKick, handleMute, handleUnmute, handleWarn, handleWarnings, handlePurge, handleUnban, handleSlowmode, handleLock, handleUnlock, handleSoftban, handleTempban, handleNick, handleDehoist } from "../commands/prefix/mod.js";
+import { handleBan, handleKick, handleMute, handleUnmute, handleWarn, handleWarnings, handlePurge, handleUnban, handleSlowmode, handleLock, handleUnlock, handleSoftban, handleTempban, handleNick, handleDehoist, handleNuke, handleHide, handleUnhide, handleImute, handleIunmute, handleVcmute, handleVcunmute, handleVcdeafen, handleVcundeafen, handleVckick, handleStrip, handleRoleall, handleUnroleall, handleBanlist } from "../commands/prefix/mod.js";
 import { handleBalance, handleDaily, handleWork, handleDeposit, handleWithdraw, handleRob, handleLeaderboard, handleGive, handleShop, handleBuy, handleInventory, handleBlackjack } from "../commands/prefix/eco.js";
 import { handleCoinflip, handleSlots, handle8ball, handleRPS, handlePP, handleIQ, handleGay, handleShip, handleRate, handleMock, handleReverse, handleUWU, handleClap, handleJoke, handleFact, handleWYR, handleTruth, handleDare } from "../commands/prefix/fun.js";
 import { handleRank, handleXPLeaderboard } from "../commands/prefix/level.js";
@@ -100,6 +100,20 @@ export const event = {
         case "tempban": case "tb":        await handleTempban(message, args); break;
         case "nick": case "nickname":     await handleNick(message, args); break;
         case "dehoist":                   await handleDehoist(message); break;
+        case "nuke":                      await handleNuke(message); break;
+        case "hide":                      await handleHide(message, args); break;
+        case "unhide":                    await handleUnhide(message, args); break;
+        case "imute":                     await handleImute(message, args); break;
+        case "iunmute":                   await handleIunmute(message, args); break;
+        case "vcmute":                    await handleVcmute(message); break;
+        case "vcunmute":                  await handleVcunmute(message); break;
+        case "vcdeafen":                  await handleVcdeafen(message); break;
+        case "vcundeafen":                await handleVcundeafen(message); break;
+        case "vckick": case "vcdc":       await handleVckick(message); break;
+        case "strip":                     await handleStrip(message); break;
+        case "roleall":                   await handleRoleall(message, args); break;
+        case "unroleall":                 await handleUnroleall(message, args); break;
+        case "banlist": case "bans":      await handleBanlist(message); break;
 
         // Economy
         case "balance": case "bal": case "wallet": await handleBalance(message, args); break;
