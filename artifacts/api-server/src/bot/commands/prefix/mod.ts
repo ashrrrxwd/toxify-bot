@@ -186,3 +186,83 @@ export async function handleUnlock(message: Message, args: string[]): Promise<vo
   await ch.permissionOverwrites.edit(everyone, { SendMessages: null });
   await reply(message, `🔓 ${ch} has been **unlocked**.`);
 }
+
+export async function handleSoftban(message: Message, args: string[]): Promise<void> {
+  if (!message.member?.permissions.has(PermissionFlagsBits.BanMembers)) {
+    await reply(message, "❌ You need **Ban Members** permission."); return;
+  }
+  const target = message.mentions.users.first();
+  if (!target) { await reply(message, "Usage: `,softban @user [reason]`"); return; }
+  const reason = args.slice(1).join(" ") || "No reason provided";
+  const m = await message.guild?.members.fetch(target.id).catch(() => null);
+  if (m && !m.bannable) { await reply(message, "❌ I cannot ban that user."); return; }
+  await message.guild?.members.ban(target.id, { deleteMessageSeconds: 7 * 24 * 3600, reason: `Softban | ${message.author.tag}: ${reason}` });
+  await message.guild?.bans.remove(target.id, "Softban unban").catch(() => null);
+  await reply(message, {
+    embeds: [new EmbedBuilder().setColor(0xe67e22).setTitle("🧹 User Softbanned")
+      .addFields({ name: "User", value: target.tag, inline: true }, { name: "Moderator", value: message.author.tag, inline: true }, { name: "Reason", value: reason })
+      .setDescription("User was banned and immediately unbanned. Their messages from the last 7 days were deleted.").setTimestamp()]
+  });
+}
+
+const tempBanTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
+export async function handleTempban(message: Message, args: string[]): Promise<void> {
+  if (!message.member?.permissions.has(PermissionFlagsBits.BanMembers)) {
+    await reply(message, "❌ You need **Ban Members** permission."); return;
+  }
+  const target = message.mentions.users.first();
+  const durStr = args[1];
+  if (!target || !durStr) { await reply(message, "Usage: `,tempban @user <duration> [reason]`  e.g. `,tempban @user 24h`"); return; }
+  const match = durStr.match(/^(\d+)(s|m|h|d)$/i);
+  if (!match) { await reply(message, "❌ Invalid duration. Use `10m`, `1h`, `7d`."); return; }
+  const ms = parseInt(match[1]) * ({ s: 1000, m: 60000, h: 3600000, d: 86400000 }[match[2].toLowerCase()] ?? 0);
+  const reason = args.slice(2).join(" ") || "No reason provided";
+  const m = await message.guild?.members.fetch(target.id).catch(() => null);
+  if (m && !m.bannable) { await reply(message, "❌ I cannot ban that user."); return; }
+  const guildId = message.guildId!;
+  await message.guild?.members.ban(target.id, { reason: `Tempban | ${message.author.tag}: ${reason}` });
+  const timerKey = `${guildId}:${target.id}`;
+  if (tempBanTimers.has(timerKey)) clearTimeout(tempBanTimers.get(timerKey)!);
+  tempBanTimers.set(timerKey, setTimeout(async () => {
+    await message.guild?.bans.remove(target.id, "Tempban expired").catch(() => null);
+    tempBanTimers.delete(timerKey);
+  }, ms));
+  await reply(message, {
+    embeds: [new EmbedBuilder().setColor(0xe74c3c).setTitle("⏱️ User Temp-Banned")
+      .addFields({ name: "User", value: target.tag, inline: true }, { name: "Duration", value: durStr, inline: true }, { name: "Reason", value: reason }).setTimestamp()]
+  });
+}
+
+export async function handleNick(message: Message, args: string[]): Promise<void> {
+  if (!message.member?.permissions.has(PermissionFlagsBits.ManageNicknames)) {
+    await reply(message, "❌ You need **Manage Nicknames** permission."); return;
+  }
+  const target = message.mentions.members?.first();
+  if (!target) { await reply(message, "Usage: `,nick @user [new nickname]` — omit nickname to reset"); return; }
+  const nick = args.slice(1).join(" ") || null;
+  if (!target.manageable) { await reply(message, "❌ I can't change that user's nickname."); return; }
+  await target.setNickname(nick, `Changed by ${message.author.tag}`);
+  await reply(message, nick ? `✅ Changed **${target.user.tag}**'s nickname to **${nick}**.` : `✅ Reset **${target.user.tag}**'s nickname.`);
+}
+
+export async function handleDehoist(message: Message): Promise<void> {
+  if (!message.member?.permissions.has(PermissionFlagsBits.ManageNicknames)) {
+    await reply(message, "❌ You need **Manage Nicknames** permission."); return;
+  }
+  if (!message.guild) return;
+  const hoistChars = /^[!-\/:-@\[-`{-~]/;
+  const members = await message.guild.members.fetch();
+  let count = 0;
+  const statusMsg = await reply(message, "⏳ Dehoisting members...");
+  for (const [, member] of members) {
+    if (member.user.bot || !member.manageable) continue;
+    const name = member.nickname ?? member.user.displayName;
+    if (hoistChars.test(name)) {
+      const cleaned = name.replace(/^[!-\/:-@\[-`{-~]+/, "").trim() || member.user.username;
+      await member.setNickname(cleaned, "Dehoist").catch(() => null);
+      count++;
+    }
+  }
+  await message.reply(`✅ Dehoisted **${count}** member(s).`).catch(() => null);
+}

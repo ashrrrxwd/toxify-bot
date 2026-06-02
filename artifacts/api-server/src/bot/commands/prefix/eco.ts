@@ -144,3 +144,110 @@ export async function handleGive(message: Message, args: string[]): Promise<void
   setEconomyUser(target.id, message.guildId, { balance: receiver.balance + amount });
   await reply(message, `✅ Gave **${amount.toLocaleString()} coins** to ${target.username}.`);
 }
+
+// ── Shop ─────────────────────────────────────────────────────────────────
+
+import { SHOP_ITEMS, getInventory, addInventoryItem, hasInventoryItem, createBJGame, deleteBJGame, getBJGame } from "../../store.js";
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle } from "discord.js";
+
+export async function handleShop(message: Message): Promise<void> {
+  const embed = new EmbedBuilder().setColor(0xf1c40f).setTitle("🛒 Shop")
+    .setDescription("Use `,buy <item name>` to purchase an item.")
+    .addFields(SHOP_ITEMS.map((i) => ({ name: `${i.emoji} ${i.name} — ${i.price.toLocaleString()} coins`, value: i.description, inline: false })))
+    .setTimestamp();
+  await reply(message, { embeds: [embed] });
+}
+
+export async function handleBuy(message: Message, args: string[]): Promise<void> {
+  if (!message.guildId) return;
+  const query = args.join(" ").toLowerCase();
+  if (!query) { await reply(message, "Usage: `,buy <item name>`  or  `,shop` to see items"); return; }
+  const item = SHOP_ITEMS.find((i) => i.name.toLowerCase().includes(query) || i.id.includes(query.replace(/ /g, "_")));
+  if (!item) { await reply(message, `❌ Item not found. Use \`,shop\` to see available items.`); return; }
+  const eco = getEconomyUser(message.author.id, message.guildId);
+  if (eco.balance < item.price) { await reply(message, `❌ Not enough coins. You need **${item.price.toLocaleString()}** but have **${eco.balance.toLocaleString()}**.`); return; }
+  setEconomyUser(message.author.id, message.guildId, { balance: eco.balance - item.price });
+  addInventoryItem(message.author.id, message.guildId, item.id);
+  await reply(message, { embeds: [new EmbedBuilder().setColor(0x2ecc71).setTitle(`${item.emoji} Purchased!`)
+    .setDescription(`You bought **${item.name}** for **${item.price.toLocaleString()} coins**!\nNew balance: **${(eco.balance - item.price).toLocaleString()}**`).setTimestamp()] });
+}
+
+export async function handleInventory(message: Message, args: string[]): Promise<void> {
+  if (!message.guildId) return;
+  const target = message.mentions.users.first() ?? message.author;
+  const inv = getInventory(target.id, message.guildId);
+  if (inv.size === 0) {
+    await reply(message, { embeds: [new EmbedBuilder().setColor(0x95a5a6).setTitle(`🎒 ${target.displayName}'s Inventory`).setDescription("Empty inventory. Use `,shop` to buy items!").setTimestamp()] });
+    return;
+  }
+  const lines = [...inv.entries()].map(([id, qty]) => {
+    const item = SHOP_ITEMS.find((s) => s.id === id);
+    return item ? `${item.emoji} **${item.name}** × ${qty}` : `\`${id}\` × ${qty}`;
+  });
+  await reply(message, { embeds: [new EmbedBuilder().setColor(0xf1c40f).setTitle(`🎒 ${target.displayName}'s Inventory`).setDescription(lines.join("\n")).setTimestamp()] });
+}
+
+// ── Blackjack ─────────────────────────────────────────────────────────────
+
+const SUITS = ["♠️","♥️","♦️","♣️"];
+const RANKS = ["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
+
+function makeDeck(): string[] {
+  const d: string[] = [];
+  for (const s of SUITS) for (const r of RANKS) d.push(`${r}${s}`);
+  return d.sort(() => Math.random() - 0.5);
+}
+
+function cardValue(card: string): number {
+  const rank = card.replace(/[♠️♥️♦️♣️]/g, "").trim();
+  if (["J","Q","K"].includes(rank)) return 10;
+  if (rank === "A") return 11;
+  return parseInt(rank);
+}
+
+function handTotal(hand: string[]): number {
+  let total = hand.reduce((s, c) => s + cardValue(c), 0);
+  let aces = hand.filter(c => c.startsWith("A")).length;
+  while (total > 21 && aces > 0) { total -= 10; aces--; }
+  return total;
+}
+
+function bjEmbed(playerHand: string[], dealerHand: string[], bet: number, status: string, color: number, showDealer = false): EmbedBuilder {
+  return new EmbedBuilder().setColor(color).setTitle("🃏 Blackjack")
+    .addFields(
+      { name: `Your Hand (${handTotal(playerHand)})`, value: playerHand.join(" "), inline: false },
+      { name: `Dealer's Hand${showDealer ? ` (${handTotal(dealerHand)})` : ""}`, value: showDealer ? dealerHand.join(" ") : `${dealerHand[0]} 🂠`, inline: false }
+    ).setDescription(status).setFooter({ text: `Bet: ${bet.toLocaleString()} coins` }).setTimestamp();
+}
+
+export async function handleBlackjack(message: Message, args: string[]): Promise<void> {
+  if (!message.guildId) return;
+  const bet = parseInt(args[0]);
+  if (isNaN(bet) || bet < 10) { await reply(message, "Usage: `,blackjack <bet>` (min 10)"); return; }
+  const eco = getEconomyUser(message.author.id, message.guildId);
+  if (bet > eco.balance) { await reply(message, `❌ Insufficient coins. Balance: **${eco.balance.toLocaleString()}**`); return; }
+
+  const deck = makeDeck();
+  const playerHand = [deck.pop()!, deck.pop()!];
+  const dealerHand = [deck.pop()!, deck.pop()!];
+
+  setEconomyUser(message.author.id, message.guildId, { balance: eco.balance - bet });
+
+  const playerTotal = handTotal(playerHand);
+  if (playerTotal === 21) {
+    const winnings = Math.floor(bet * 1.5);
+    setEconomyUser(message.author.id, message.guildId, { balance: eco.balance - bet + bet + winnings });
+    await reply(message, { embeds: [bjEmbed(playerHand, dealerHand, bet, `🎉 **Blackjack!** You win **${winnings.toLocaleString()} coins**!`, 0x2ecc71, true)] });
+    return;
+  }
+
+  const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
+    new ButtonBuilder().setCustomId("bj_hit").setLabel("Hit").setStyle(ButtonStyle.Primary).setEmoji("🃏"),
+    new ButtonBuilder().setCustomId("bj_stand").setLabel("Stand").setStyle(ButtonStyle.Secondary).setEmoji("✋"),
+  );
+
+  const msg = await message.reply({ embeds: [bjEmbed(playerHand, dealerHand, bet, "Your turn — Hit or Stand?", 0x5865f2)], components: [row] }).catch(() => null);
+  if (!msg) return;
+
+  createBJGame(msg.id, { userId: message.author.id, guildId: message.guildId, bet, playerHand, dealerHand, deck });
+}

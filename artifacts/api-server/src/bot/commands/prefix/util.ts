@@ -207,3 +207,101 @@ export async function handleEmbed(message: Message, args: string[]): Promise<voi
   await (message.channel as TextChannel).send({ embeds: [embed] });
   await message.delete().catch(() => null);
 }
+
+export async function handleRoleInfo(message: Message, args: string[]): Promise<void> {
+  const role = message.mentions.roles.first() ?? (args[0] ? message.guild?.roles.cache.find((r) => r.name.toLowerCase().includes(args.join(" ").toLowerCase())) : null);
+  if (!role) { await reply(message, "Usage: `,roleinfo @role`"); return; }
+  const color = role.color ? `#${role.color.toString(16).padStart(6, "0").toUpperCase()}` : "Default";
+  const perms = role.permissions.toArray().slice(0, 5).map((p) => `\`${p}\``).join(", ");
+  await reply(message, {
+    embeds: [new EmbedBuilder().setColor(role.color || 0x5865f2).setTitle(`🎭 Role: ${role.name}`)
+      .addFields(
+        { name: "ID", value: role.id, inline: true },
+        { name: "Color", value: color, inline: true },
+        { name: "Position", value: `${role.position}`, inline: true },
+        { name: "Hoisted", value: role.hoist ? "Yes" : "No", inline: true },
+        { name: "Mentionable", value: role.mentionable ? "Yes" : "No", inline: true },
+        { name: "Members", value: `${role.members.size}`, inline: true },
+        { name: "Key Permissions", value: perms || "None", inline: false },
+        { name: "Created", value: `<t:${Math.floor(role.createdTimestamp / 1000)}:R>`, inline: true },
+      ).setTimestamp()]
+  });
+}
+
+export async function handleBotInfo(message: Message): Promise<void> {
+  const client = message.client;
+  const uptime = process.uptime();
+  const d = Math.floor(uptime / 86400), h = Math.floor((uptime % 86400) / 3600), m = Math.floor((uptime % 3600) / 60);
+  const mem = (process.memoryUsage().heapUsed / 1024 / 1024).toFixed(1);
+  await reply(message, {
+    embeds: [new EmbedBuilder().setColor(0x5865f2).setTitle(`🤖 ${client.user?.username ?? "Bot"} Info`)
+      .setThumbnail(client.user?.displayAvatarURL() ?? null)
+      .addFields(
+        { name: "Servers", value: `${client.guilds.cache.size}`, inline: true },
+        { name: "Users", value: `${client.users.cache.size}`, inline: true },
+        { name: "Channels", value: `${client.channels.cache.size}`, inline: true },
+        { name: "Uptime", value: `${d}d ${h}h ${m}m`, inline: true },
+        { name: "Memory", value: `${mem} MB`, inline: true },
+        { name: "discord.js", value: "v14", inline: true },
+        { name: "Node.js", value: process.version, inline: true },
+      ).setTimestamp()]
+  });
+}
+
+export async function handleColor(message: Message, args: string[]): Promise<void> {
+  const hex = args[0]?.replace("#", "");
+  if (!hex || !/^[0-9a-fA-F]{6}$/.test(hex)) { await reply(message, "Usage: `,color <hex>`  e.g. `,color #ff5733`"); return; }
+  const color = parseInt(hex, 16);
+  const r = (color >> 16) & 255, g = (color >> 8) & 255, b = color & 255;
+  await reply(message, {
+    embeds: [new EmbedBuilder().setColor(color).setTitle(`🎨 #${hex.toUpperCase()}`)
+      .addFields(
+        { name: "Hex", value: `#${hex.toUpperCase()}`, inline: true },
+        { name: "RGB", value: `rgb(${r}, ${g}, ${b})`, inline: true },
+        { name: "Decimal", value: `${color}`, inline: true },
+      ).setImage(`https://singlecolorimage.com/get/${hex}/200x60`).setTimestamp()]
+  });
+}
+
+export async function handleFirstMessage(message: Message, args: string[]): Promise<void> {
+  const ch = (message.mentions.channels.first() ?? message.channel) as TextChannel;
+  try {
+    const msgs = await ch.messages.fetch({ limit: 1, after: "0" });
+    const first = msgs.first();
+    if (!first) { await reply(message, "❌ Couldn't find the first message."); return; }
+    await reply(message, {
+      embeds: [new EmbedBuilder().setColor(0x5865f2).setTitle("⏮️ First Message")
+        .setDescription(`[Jump to message](${first.url})`)
+        .addFields(
+          { name: "Author", value: `${first.author}`, inline: true },
+          { name: "Sent", value: `<t:${Math.floor(first.createdTimestamp / 1000)}:R>`, inline: true },
+          { name: "Channel", value: `${ch}`, inline: true },
+        ).setTimestamp()]
+    });
+  } catch { await reply(message, "❌ Couldn't access that channel."); }
+}
+
+export async function handlePoll(message: Message, args: string[]): Promise<void> {
+  const text = args.join(" ");
+  if (!text) { await reply(message, "Usage: `,poll <question>`  or  `,poll question | option1 | option2 | ...`"); return; }
+  const parts = text.split("|").map((p) => p.trim());
+  const question = parts[0];
+  const options = parts.slice(1);
+  const NUMBER_EMOJIS = ["1️⃣","2️⃣","3️⃣","4️⃣","5️⃣","6️⃣","7️⃣","8️⃣","9️⃣","🔟"];
+  let embed: EmbedBuilder;
+  if (options.length >= 2) {
+    const desc = options.map((o, i) => `${NUMBER_EMOJIS[i]} ${o}`).join("\n");
+    embed = new EmbedBuilder().setColor(0x5865f2).setTitle("📊 Poll").setDescription(`**${question}**\n\n${desc}`).setTimestamp().setFooter({ text: `Poll by ${message.author.displayName}` });
+  } else {
+    embed = new EmbedBuilder().setColor(0x5865f2).setTitle("📊 Poll").setDescription(`**${question}**`).setTimestamp().setFooter({ text: `Poll by ${message.author.displayName}` });
+  }
+  await message.delete().catch(() => null);
+  const poll = await (message.channel as TextChannel).send({ embeds: [embed] });
+  if (options.length >= 2) {
+    for (let i = 0; i < Math.min(options.length, 10); i++) await poll.react(NUMBER_EMOJIS[i]).catch(() => null);
+  } else {
+    await poll.react("👍").catch(() => null);
+    await poll.react("👎").catch(() => null);
+    await poll.react("🤷").catch(() => null);
+  }
+}

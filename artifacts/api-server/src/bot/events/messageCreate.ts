@@ -1,13 +1,16 @@
 import { Events, Message, EmbedBuilder, TextChannel } from "discord.js";
-import { getGuildSettings, addXP, isOnXPCooldown, setXPCooldown, logMessage } from "../store.js";
-import { handleBan, handleKick, handleMute, handleUnmute, handleWarn, handleWarnings, handlePurge, handleUnban, handleSlowmode, handleLock, handleUnlock } from "../commands/prefix/mod.js";
-import { handleBalance, handleDaily, handleWork, handleDeposit, handleWithdraw, handleRob, handleLeaderboard, handleGive } from "../commands/prefix/eco.js";
-import { handleCoinflip, handleSlots, handle8ball, handleRPS } from "../commands/prefix/fun.js";
+import { getGuildSettings, addXP, isOnXPCooldown, setXPCooldown, logMessage, getCustomCommand } from "../store.js";
+import { handleBan, handleKick, handleMute, handleUnmute, handleWarn, handleWarnings, handlePurge, handleUnban, handleSlowmode, handleLock, handleUnlock, handleSoftban, handleTempban, handleNick, handleDehoist } from "../commands/prefix/mod.js";
+import { handleBalance, handleDaily, handleWork, handleDeposit, handleWithdraw, handleRob, handleLeaderboard, handleGive, handleShop, handleBuy, handleInventory, handleBlackjack } from "../commands/prefix/eco.js";
+import { handleCoinflip, handleSlots, handle8ball, handleRPS, handlePP, handleIQ, handleGay, handleShip, handleRate, handleMock, handleReverse, handleUWU, handleClap, handleJoke, handleFact, handleWYR, handleTruth, handleDare } from "../commands/prefix/fun.js";
 import { handleRank, handleXPLeaderboard } from "../commands/prefix/level.js";
 import { handleUserStats, handleServerStats } from "../commands/prefix/stats.js";
 import { handleGiveawayStart, handleGiveawayEnd, handleGiveawayReroll, handleGiveawayList } from "../commands/prefix/giveaway.js";
-import { handleUserInfo, handleServerInfo, handleAvatar, handlePing, handleSnipe, handleRole, handleSetup, handleEmbed } from "../commands/prefix/util.js";
+import { handleUserInfo, handleServerInfo, handleAvatar, handlePing, handleSnipe, handleRole, handleSetup, handleEmbed, handleRoleInfo, handleBotInfo, handleColor, handleFirstMessage, handlePoll } from "../commands/prefix/util.js";
 import { handleVoicemaster } from "../commands/prefix/voicemaster.js";
+import { handleAFK, handleAFKCheck } from "../commands/prefix/afk.js";
+import { handleCC } from "../commands/prefix/customcmds.js";
+import { handleTicTacToe } from "../commands/prefix/tictactoe.js";
 import { logger } from "../../lib/logger.js";
 
 export const event = {
@@ -45,8 +48,18 @@ export const event = {
       }
     }
 
-    // ── Prefix Command Routing ─────────────────────────────────────────────
-    if (!message.content.startsWith(prefix)) return;
+    // ── AFK system: auto-remove + notify mentions ──────────────────────────
+    await handleAFKCheck(message);
+
+    if (!message.content.startsWith(prefix)) {
+      // ── Custom commands ──────────────────────────────────────────────────
+      const words = message.content.trim().split(/\s+/);
+      const customResponse = getCustomCommand(message.guildId, words[0]);
+      if (customResponse) {
+        await message.reply(customResponse.replace("{user}", `${message.author}`).replace("{server}", message.guild.name)).catch(() => null);
+      }
+      return;
+    }
 
     const args = message.content.slice(prefix.length).trim().split(/\s+/);
     const cmd = args.shift()?.toLowerCase();
@@ -55,67 +68,99 @@ export const event = {
     try {
       switch (cmd) {
         // Moderation
-        case "ban": case "b":         await handleBan(message, args); break;
-        case "kick": case "k":        await handleKick(message, args); break;
-        case "mute": case "timeout":  await handleMute(message, args); break;
-        case "unmute": case "untimeout": await handleUnmute(message, args); break;
-        case "warn": case "w":        await handleWarn(message, args); break;
-        case "warnings": case "warns": await handleWarnings(message, args); break;
+        case "ban": case "b":             await handleBan(message, args); break;
+        case "kick": case "k":            await handleKick(message, args); break;
+        case "mute": case "timeout":      await handleMute(message, args); break;
+        case "unmute": case "untimeout":  await handleUnmute(message, args); break;
+        case "warn": case "w":            await handleWarn(message, args); break;
+        case "warnings": case "warns":    await handleWarnings(message, args); break;
         case "purge": case "clear": case "prune": await handlePurge(message, args); break;
-        case "unban":                 await handleUnban(message, args); break;
-        case "slowmode": case "sm":   await handleSlowmode(message, args); break;
-        case "lock":                  await handleLock(message, args); break;
-        case "unlock":                await handleUnlock(message, args); break;
+        case "unban":                     await handleUnban(message, args); break;
+        case "slowmode": case "sm":       await handleSlowmode(message, args); break;
+        case "lock":                      await handleLock(message, args); break;
+        case "unlock":                    await handleUnlock(message, args); break;
+        case "softban": case "sb":        await handleSoftban(message, args); break;
+        case "tempban": case "tb":        await handleTempban(message, args); break;
+        case "nick": case "nickname":     await handleNick(message, args); break;
+        case "dehoist":                   await handleDehoist(message); break;
 
         // Economy
         case "balance": case "bal": case "wallet": await handleBalance(message, args); break;
-        case "daily":                 await handleDaily(message); break;
-        case "work":                  await handleWork(message); break;
-        case "deposit": case "dep":   await handleDeposit(message, args); break;
-        case "withdraw": case "with": await handleWithdraw(message, args); break;
-        case "rob":                   await handleRob(message); break;
+        case "daily":                     await handleDaily(message); break;
+        case "work":                      await handleWork(message); break;
+        case "deposit": case "dep":       await handleDeposit(message, args); break;
+        case "withdraw": case "with":     await handleWithdraw(message, args); break;
+        case "rob":                       await handleRob(message); break;
         case "leaderboard": case "lb": case "top": await handleLeaderboard(message); break;
-        case "give": case "pay":      await handleGive(message, args); break;
+        case "give": case "pay":          await handleGive(message, args); break;
+        case "shop":                      await handleShop(message); break;
+        case "buy":                       await handleBuy(message, args); break;
+        case "inventory": case "inv": case "items": await handleInventory(message, args); break;
+        case "blackjack": case "bj":      await handleBlackjack(message, args); break;
 
         // Fun
         case "coinflip": case "cf": case "flip": await handleCoinflip(message, args); break;
-        case "slots": case "slot":    await handleSlots(message, args); break;
-        case "8ball": case "eightball": await handle8ball(message, args); break;
+        case "slots": case "slot":        await handleSlots(message, args); break;
+        case "8ball": case "eightball":   await handle8ball(message, args); break;
         case "rps": case "rockpaperscissors": await handleRPS(message, args); break;
+        case "pp":                        await handlePP(message, args); break;
+        case "iq":                        await handleIQ(message, args); break;
+        case "gay":                       await handleGay(message, args); break;
+        case "ship":                      await handleShip(message, args); break;
+        case "rate":                      await handleRate(message, args); break;
+        case "mock":                      await handleMock(message, args); break;
+        case "reverse":                   await handleReverse(message, args); break;
+        case "uwu":                       await handleUWU(message, args); break;
+        case "clap":                      await handleClap(message, args); break;
+        case "joke":                      await handleJoke(message); break;
+        case "fact":                      await handleFact(message); break;
+        case "wyr":                       await handleWYR(message); break;
+        case "truth":                     await handleTruth(message); break;
+        case "dare":                      await handleDare(message); break;
+        case "tictactoe": case "ttt":     await handleTicTacToe(message, args); break;
 
         // Giveaway
         case "gstart": case "giveaway": {
           const sub = args[0]?.toLowerCase();
           if (cmd === "giveaway") {
-            if (sub === "start")   { await handleGiveawayStart(message, args.slice(1)); break; }
-            if (sub === "end")     { await handleGiveawayEnd(message, args.slice(1)); break; }
-            if (sub === "reroll")  { await handleGiveawayReroll(message, args.slice(1)); break; }
-            if (sub === "list")    { await handleGiveawayList(message); break; }
+            if (sub === "start")  { await handleGiveawayStart(message, args.slice(1)); break; }
+            if (sub === "end")    { await handleGiveawayEnd(message, args.slice(1)); break; }
+            if (sub === "reroll") { await handleGiveawayReroll(message, args.slice(1)); break; }
+            if (sub === "list")   { await handleGiveawayList(message); break; }
             await handleGiveawayStart(message, args); break;
           }
           await handleGiveawayStart(message, args); break;
         }
-        case "gend":     await handleGiveawayEnd(message, args); break;
-        case "greroll":  await handleGiveawayReroll(message, args); break;
-        case "glist":    await handleGiveawayList(message); break;
+        case "gend":    await handleGiveawayEnd(message, args); break;
+        case "greroll": await handleGiveawayReroll(message, args); break;
+        case "glist":   await handleGiveawayList(message); break;
 
         // Leveling
         case "rank": case "level": case "xp": await handleRank(message, args); break;
         case "xplb": case "ranklist": case "toplevel": await handleXPLeaderboard(message); break;
 
         // Stats
-        case "stats": case "su": await handleUserStats(message, args); break;
+        case "stats": case "su":  await handleUserStats(message, args); break;
         case "sstats": case "serverstats": await handleServerStats(message); break;
 
         // Utility
         case "userinfo": case "ui": case "whois": await handleUserInfo(message, args); break;
         case "serverinfo": case "si": case "guild": await handleServerInfo(message); break;
         case "avatar": case "av": case "pfp": await handleAvatar(message, args); break;
-        case "ping":   await handlePing(message); break;
-        case "snipe": case "s": await handleSnipe(message); break;
-        case "role":   await handleRole(message, args); break;
-        case "setup":  await handleSetup(message, args); break;
-        case "embed":  await handleEmbed(message, args); break;
+        case "ping":              await handlePing(message); break;
+        case "snipe": case "s":   await handleSnipe(message); break;
+        case "role":              await handleRole(message, args); break;
+        case "setup":             await handleSetup(message, args); break;
+        case "embed":             await handleEmbed(message, args); break;
+        case "roleinfo":          await handleRoleInfo(message, args); break;
+        case "botinfo": case "bi": await handleBotInfo(message); break;
+        case "color": case "colour": await handleColor(message, args); break;
+        case "firstmessage": case "fm": await handleFirstMessage(message, args); break;
+        case "poll":              await handlePoll(message, args); break;
+        case "afk":               await handleAFK(message, args); break;
+        case "cc":                await handleCC(message, args); break;
+
+        // VoiceMaster
         case "voicemaster": case "vm": await handleVoicemaster(message, args); break;
 
         // Help
@@ -126,29 +171,28 @@ export const event = {
             .setTitle("📋 All Commands")
             .setDescription(`Prefix: \`${p}\` — use \`${p}help\` anytime.`)
             .addFields(
-              { name: "🛡️ Moderation", value: `\`${p}ban\` \`${p}kick\` \`${p}mute\` \`${p}unmute\` \`${p}warn\` \`${p}warnings\` \`${p}purge\` \`${p}unban\` \`${p}slowmode\` \`${p}lock\` \`${p}unlock\`` },
-              { name: "💰 Economy", value: `\`${p}balance\` \`${p}daily\` \`${p}work\` \`${p}deposit\` \`${p}withdraw\` \`${p}rob\` \`${p}leaderboard\` \`${p}give\`` },
-              { name: "🎮 Fun", value: `\`${p}coinflip\` \`${p}slots\` \`${p}8ball\` \`${p}rps\`` },
+              { name: "🛡️ Moderation", value: `\`${p}ban\` \`${p}kick\` \`${p}mute\` \`${p}unmute\` \`${p}warn\` \`${p}warnings\` \`${p}purge\` \`${p}unban\` \`${p}softban\` \`${p}tempban\` \`${p}slowmode\` \`${p}lock\` \`${p}unlock\` \`${p}nick\` \`${p}dehoist\`` },
+              { name: "💰 Economy", value: `\`${p}balance\` \`${p}daily\` \`${p}work\` \`${p}deposit\` \`${p}withdraw\` \`${p}rob\` \`${p}leaderboard\` \`${p}give\`\n\`${p}shop\` \`${p}buy\` \`${p}inventory\` \`${p}blackjack\`` },
+              { name: "🎮 Fun", value: `\`${p}coinflip\` \`${p}slots\` \`${p}8ball\` \`${p}rps\` \`${p}pp\` \`${p}iq\` \`${p}gay\` \`${p}ship\` \`${p}rate\`\n\`${p}mock\` \`${p}reverse\` \`${p}uwu\` \`${p}clap\` \`${p}joke\` \`${p}fact\` \`${p}wyr\` \`${p}truth\` \`${p}dare\`` },
+              { name: "🎮 Games", value: `\`${p}tictactoe @user\` — interactive 3x3 board\n\`${p}blackjack <bet>\` — hit or stand card game` },
               { name: "🎉 Giveaway", value: `\`${p}gstart <dur> <winners> <prize>\` \`${p}gend <id>\` \`${p}greroll <id>\` \`${p}glist\`` },
               { name: "⭐ Leveling", value: `\`${p}rank [@user]\` — level & XP progress\n\`${p}xplb\` — XP leaderboard` },
               { name: "📊 Stats", value: `\`${p}stats [@user]\` / \`${p}su [@user]\` — image stats card\n\`${p}sstats\` — server overview` },
-              { name: "🔧 Utility", value: `\`${p}userinfo [@user]\` \`${p}serverinfo\` \`${p}avatar [@user]\`\n\`${p}ping\` \`${p}snipe\` \`${p}embed <text>\` \`${p}role add/remove @u @r\`` },
-              {
-                name: "🎤 VoiceMaster  *(Manage Server)*",
-                value: `\`${p}voicemaster setup\` — auto-creates a category, join-to-create voice channel, and a control panel with buttons (lock, hide, rename, limit, kick)`,
-              },
+              { name: "🔧 Utility", value: `\`${p}userinfo\` \`${p}serverinfo\` \`${p}roleinfo\` \`${p}botinfo\` \`${p}avatar\`\n\`${p}ping\` \`${p}snipe\` \`${p}embed\` \`${p}role\` \`${p}color\` \`${p}firstmessage\` \`${p}poll\`\n\`${p}afk [reason]\` — set AFK, auto-removes when you chat` },
+              { name: "📝 Custom Commands  *(Manage Server)*", value: `\`${p}cc create <name> <response>\` \`${p}cc delete <name>\` \`${p}cc list\`\nCreate custom responses — use \`{user}\` and \`{server}\` as placeholders` },
+              { name: "🎤 VoiceMaster  *(Manage Server)*", value: `\`${p}voicemaster setup\` — auto-creates category, join-to-create channel, and control panel` },
               {
                 name: "⚙️ Setup  *(Manage Server)*",
                 value: [
-                  `\`${p}setup welcome #ch [msg]\` — welcome message`,
-                  `\`${p}setup goodbye #ch [msg]\` — goodbye message`,
-                  `\`${p}setup autorole @role\` — auto-assign role on join`,
-                  `\`${p}setup modlog #ch\` — mod log channel`,
-                  `\`${p}setup vanity <code> @role\` — vanity status role`,
-                  `\`${p}setup levelup #ch\` — level-up announcements`,
-                  `\`${p}setup prefix <char>\` — change prefix`,
-                  `\`${p}setup view\` — show current config`,
-                ].join("\n"),
+                  `\`${p}setup welcome #ch [msg]\``,
+                  `\`${p}setup goodbye #ch [msg]\``,
+                  `\`${p}setup autorole @role\``,
+                  `\`${p}setup modlog #ch\``,
+                  `\`${p}setup vanity <code> @role\``,
+                  `\`${p}setup levelup #ch\``,
+                  `\`${p}setup prefix <char>\``,
+                  `\`${p}setup view\``,
+                ].join("  "),
               }
             )
             .setFooter({ text: "Use /commands for this same list as a slash command" })

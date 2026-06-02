@@ -299,3 +299,131 @@ export function getVoiceDailyHistory(userId: string, guildId: string, days = 14)
   if (active) result[days - 1] += (now - active.startTime) / 3_600_000;
   return result;
 }
+
+// ── AFK ────────────────────────────────────────────────────────────────────
+
+const afkUsers = new Map<string, { reason: string; setAt: number }>();
+
+export function setAFK(userId: string, guildId: string, reason: string): void {
+  afkUsers.set(`${guildId}:${userId}`, { reason, setAt: Date.now() });
+}
+
+export function getAFK(userId: string, guildId: string): { reason: string; setAt: number } | undefined {
+  return afkUsers.get(`${guildId}:${userId}`);
+}
+
+export function clearAFK(userId: string, guildId: string): void {
+  afkUsers.delete(`${guildId}:${userId}`);
+}
+
+// ── Custom Commands ─────────────────────────────────────────────────────────
+
+const customCommands = new Map<string, Map<string, string>>();
+
+export function getCustomCommand(guildId: string, name: string): string | undefined {
+  return customCommands.get(guildId)?.get(name.toLowerCase());
+}
+
+export function setCustomCommand(guildId: string, name: string, response: string): void {
+  if (!customCommands.has(guildId)) customCommands.set(guildId, new Map());
+  customCommands.get(guildId)!.set(name.toLowerCase(), response);
+}
+
+export function deleteCustomCommand(guildId: string, name: string): boolean {
+  return customCommands.get(guildId)?.delete(name.toLowerCase()) ?? false;
+}
+
+export function listCustomCommands(guildId: string): string[] {
+  return [...(customCommands.get(guildId)?.keys() ?? [])];
+}
+
+// ── Shop & Inventory ────────────────────────────────────────────────────────
+
+export interface ShopItem {
+  id: string;
+  name: string;
+  emoji: string;
+  price: number;
+  description: string;
+}
+
+export const SHOP_ITEMS: ShopItem[] = [
+  { id: "fishing_rod", name: "Fishing Rod", emoji: "🎣", price: 500, description: "Use `,fish` to catch coins" },
+  { id: "shovel", name: "Shovel", emoji: "⛏️", price: 800, description: "Use `,dig` to find treasure" },
+  { id: "laptop", name: "Laptop", emoji: "💻", price: 2000, description: "Boosts `,work` earnings by 50%" },
+  { id: "shield", name: "Shield", emoji: "🛡️", price: 1500, description: "Protects you from `,rob` attempts" },
+  { id: "lucky_coin", name: "Lucky Coin", emoji: "🍀", price: 3000, description: "Boosts `,coinflip` win rate to 55%" },
+  { id: "vip_pass", name: "VIP Pass", emoji: "⭐", price: 10000, description: "Exclusive flex item" },
+];
+
+const inventories = new Map<string, Map<string, number>>();
+
+export function getInventory(userId: string, guildId: string): Map<string, number> {
+  const key = `${guildId}:${userId}`;
+  if (!inventories.has(key)) inventories.set(key, new Map());
+  return inventories.get(key)!;
+}
+
+export function addInventoryItem(userId: string, guildId: string, itemId: string): void {
+  const inv = getInventory(userId, guildId);
+  inv.set(itemId, (inv.get(itemId) ?? 0) + 1);
+}
+
+export function hasInventoryItem(userId: string, guildId: string, itemId: string): boolean {
+  return (getInventory(userId, guildId).get(itemId) ?? 0) > 0;
+}
+
+// ── TicTacToe ────────────────────────────────────────────────────────────────
+
+export interface TTTGame {
+  board: (null | "X" | "O")[];
+  playerX: string;
+  playerO: string;
+  currentTurn: "X" | "O";
+  guildId: string;
+}
+
+const tttGames = new Map<string, TTTGame>();
+
+export function createTTTGame(messageId: string, playerX: string, playerO: string, guildId: string): TTTGame {
+  const game: TTTGame = { board: new Array(9).fill(null), playerX, playerO, currentTurn: "X", guildId };
+  tttGames.set(messageId, game);
+  return game;
+}
+
+export function getTTTGame(messageId: string): TTTGame | undefined {
+  return tttGames.get(messageId);
+}
+
+export function updateTTTGame(messageId: string, game: TTTGame): void {
+  tttGames.set(messageId, game);
+}
+
+export function deleteTTTGame(messageId: string): void {
+  tttGames.delete(messageId);
+}
+
+// ── Blackjack ────────────────────────────────────────────────────────────────
+
+export interface BlackjackGame {
+  userId: string;
+  guildId: string;
+  bet: number;
+  playerHand: string[];
+  dealerHand: string[];
+  deck: string[];
+}
+
+const bjGames = new Map<string, BlackjackGame>(); // key: messageId
+
+export function createBJGame(messageId: string, game: BlackjackGame): void {
+  bjGames.set(messageId, game);
+}
+
+export function getBJGame(messageId: string): BlackjackGame | undefined {
+  return bjGames.get(messageId);
+}
+
+export function deleteBJGame(messageId: string): void {
+  bjGames.delete(messageId);
+}
