@@ -1,36 +1,53 @@
-# [Project name]
+# Greed-style Discord Bot
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+A feature-rich Discord bot similar to Greed/greed.best with moderation, economy, utility, and fun commands.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
+- `pnpm --filter @workspace/api-server run dev` — build and start the bot + API server
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+- Required env secrets: `DISCORD_TOKEN`, `DISCORD_CLIENT_ID`
 
 ## Stack
 
 - pnpm workspaces, Node.js 24, TypeScript 5.9
 - API: Express 5
-- DB: PostgreSQL + Drizzle ORM
-- Validation: Zod (`zod/v4`), `drizzle-zod`
-- API codegen: Orval (from OpenAPI spec)
-- Build: esbuild (CJS bundle)
+- Discord: discord.js v14
+- Build: esbuild (ESM bundle)
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `artifacts/api-server/src/bot/` — all bot code
+- `artifacts/api-server/src/bot/commands/moderation/` — ban, kick, mute, unmute, warn, warnings, purge, unban, slowmode, lock
+- `artifacts/api-server/src/bot/commands/economy/` — balance, daily, work, deposit, withdraw, rob, leaderboard, give
+- `artifacts/api-server/src/bot/commands/utility/` — userinfo, serverinfo, avatar, embed, setup, role, ping
+- `artifacts/api-server/src/bot/commands/fun/` — coinflip, slots, 8ball, rps
+- `artifacts/api-server/src/bot/store.ts` — in-memory store for guild settings, economy, warnings
+- `artifacts/api-server/src/bot/events/` — ready, interactionCreate, guildMemberAdd, guildMemberRemove
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- In-memory store (no DB) for speed; restart clears all data — add Postgres persistence if needed long-term
+- Slash commands deployed globally on every bot start (may take up to 1 hour to propagate to all guilds)
+- Bot and Express API server share the same process
+- Cooldowns managed per-command in memory using Collection maps
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+**29 slash commands across 4 categories:**
+
+### Moderation
+`/ban`, `/kick`, `/mute`, `/unmute`, `/warn`, `/warnings`, `/purge`, `/unban`, `/slowmode`, `/lock`
+
+### Economy
+`/balance`, `/daily`, `/work`, `/deposit`, `/withdraw`, `/rob`, `/leaderboard`, `/give`
+
+### Utility
+`/userinfo`, `/serverinfo`, `/avatar`, `/embed`, `/setup`, `/role`, `/ping`
+
+### Fun
+`/coinflip`, `/slots`, `/8ball`, `/rps`
 
 ## User preferences
 
@@ -38,7 +55,10 @@ _Populate as you build — explicit user instructions worth remembering across s
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- Slash commands are deployed globally — can take up to 1 hour to show in new servers
+- The bot needs **Server Members Intent** and **Message Content Intent** enabled in the Discord Developer Portal → Bot settings
+- Economy data resets on server restart (in-memory only)
+- `/setup` requires Manage Server permission; moderation commands require relevant mod permissions
 
 ## Pointers
 
