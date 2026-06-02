@@ -66,7 +66,6 @@ export async function handleGiveawayStart(message: Message, args: string[]): Pro
   };
   setGiveaway(giveaway);
   getClient() && setTimeout(() => endGiveaway(getClient()!, giveaway), ms);
-  await message.react("✅").catch(() => null);
 }
 
 export async function handleGiveawayEnd(message: Message, args: string[]): Promise<void> {
@@ -79,7 +78,6 @@ export async function handleGiveawayEnd(message: Message, args: string[]): Promi
   const giveaway = findGiveawayByMessageId(message.guildId, msgId);
   if (!giveaway || giveaway.ended) { await reply(message, "giveaway not found or already ended."); return; }
   await endGiveaway(getClient()!, giveaway);
-  await message.react("✅").catch(() => null);
 }
 
 export async function handleGiveawayReroll(message: Message, args: string[]): Promise<void> {
@@ -93,7 +91,6 @@ export async function handleGiveawayReroll(message: Message, args: string[]): Pr
   if (!giveaway) { await reply(message, "giveaway not found."); return; }
   giveaway.ended = false;
   await endGiveaway(getClient()!, giveaway, true);
-  await message.react("✅").catch(() => null);
 }
 
 export async function handleGiveawayList(message: Message): Promise<void> {

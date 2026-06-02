@@ -25,7 +25,7 @@ export async function handleCC(message: Message, args: string[]): Promise<void> 
 
   if (!sub || sub === "list") {
     const cmds = listCustomCommands(message.guildId);
-    const embed = new EmbedBuilder().setColor(0x5865f2).setTitle("📝 Custom Commands")
+    const embed = new EmbedBuilder().setColor(0x5865f2).setTitle("Custom Commands")
       .setDescription(cmds.length === 0
         ? "No custom commands yet. Use `,cc create <name> <response>` to add one."
         : cmds.map((c) => `\`${c}\``).join(", "))
@@ -34,24 +34,24 @@ export async function handleCC(message: Message, args: string[]): Promise<void> 
   }
 
   if (!message.member?.permissions.has(PermissionFlagsBits.ManageGuild)) {
-    await reply(message, "❌ You need **Manage Server** permission to create/delete custom commands."); return;
+    await reply(message, "You need **Manage Server** permission to create/delete custom commands."); return;
   }
 
   if (sub === "create" || sub === "add") {
     const name = args[1]?.toLowerCase();
     const response = args.slice(2).join(" ");
     if (!name || !response) { await reply(message, "Usage: `,cc create <name> <response>`"); return; }
-    if (name.length > 20) { await reply(message, "❌ Command name must be 20 characters or less."); return; }
-    if (RESERVED.has(name)) { await reply(message, `❌ \`${name}\` is a reserved command name.`); return; }
+    if (name.length > 20) { await reply(message, "Command name must be 20 characters or less."); return; }
+    if (RESERVED.has(name)) { await reply(message, `\`${name}\` is a reserved command name.`); return; }
     setCustomCommand(message.guildId, name, response);
-    await reply(message, `✅ Custom command \`${name}\` created!`); return;
+    await reply(message, `Custom command \`${name}\` created!`); return;
   }
 
   if (sub === "delete" || sub === "remove" || sub === "del") {
     const name = args[1]?.toLowerCase();
     if (!name) { await reply(message, "Usage: `,cc delete <name>`"); return; }
     const deleted = deleteCustomCommand(message.guildId, name);
-    await reply(message, deleted ? `✅ Deleted custom command \`${name}\`.` : `❌ No command named \`${name}\` found.`); return;
+    await reply(message, deleted ? `Deleted custom command \`${name}\`.` : `No command named \`${name}\` found.`); return;
   }
 
   await reply(message, "Usage: `,cc list` | `,cc create <name> <response>` | `,cc delete <name>`");

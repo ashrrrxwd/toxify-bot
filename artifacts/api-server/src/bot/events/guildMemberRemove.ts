@@ -31,7 +31,7 @@ export const event = {
           .join(" ") || "none";
         const embed = new EmbedBuilder().setColor(0xe74c3c)
           .setAuthor({ name: member.user.tag, iconURL: member.user.displayAvatarURL() })
-          .setDescription(`📤 **Member left** — <@${member.id}>`)
+          .setDescription(`**Member left** — <@${member.id}>`)
           .addFields({ name: "roles", value: roles })
           .setFooter({ text: `id: ${member.id}` }).setTimestamp();
         await logCh.send({ embeds: [embed] }).catch(() => null);

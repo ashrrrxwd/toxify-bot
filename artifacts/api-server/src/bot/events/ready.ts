@@ -48,7 +48,7 @@ async function tickVoiceXP(client: Client): Promise<void> {
             const embed = new EmbedBuilder()
               .setColor(0x6c5ce7)
               .setAuthor({ name: `level up  —  ${member.user.username}`, iconURL: member.user.displayAvatarURL() })
-              .setDescription(`${member} reached **level ${result.newLevel}** 🎙️`)
+              .setDescription(`${member} reached **level ${result.newLevel}**`)
               .setFooter({ text: "earned in voice" })
               .setTimestamp();
             await dest.send({ embeds: [embed] }).catch(() => null);
@@ -84,7 +84,7 @@ export const event = {
         const ch = client.channels.cache.get(reminder.channelId) as TextChannel | undefined;
         if (ch) {
           await ch.send({
-            content: `<@${reminder.userId}> ⏰ reminder: **${reminder.message}**`,
+            content: `<@${reminder.userId}> reminder: **${reminder.message}**`,
           });
         }
       } catch (err) {

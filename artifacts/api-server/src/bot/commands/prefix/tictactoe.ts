@@ -49,7 +49,7 @@ function buildEmbed(game: TTTGame, status: string, color: number): EmbedBuilder 
   const oUser = `<@${game.playerO}>`;
   return new EmbedBuilder()
     .setColor(color)
-    .setTitle("⬜ TicTacToe")
+    .setTitle("TicTacToe")
     .addFields(
       { name: "❌ X", value: xUser, inline: true },
       { name: "⭕ O", value: oUser, inline: true },
@@ -61,8 +61,8 @@ export async function handleTicTacToe(message: Message, args: string[]): Promise
   if (!message.guildId) return;
   const opponent = message.mentions.users.first();
   if (!opponent) { await reply(message, "Usage: `,tictactoe @user`"); return; }
-  if (opponent.id === message.author.id) { await reply(message, "❌ You can't play against yourself!"); return; }
-  if (opponent.bot) { await reply(message, "❌ You can't play against a bot!"); return; }
+  if (opponent.id === message.author.id) { await reply(message, "You can't play against yourself!"); return; }
+  if (opponent.bot) { await reply(message, "You can't play against a bot!"); return; }
 
   const game: Omit<TTTGame, never> = {
     board: new Array(9).fill(null),
@@ -83,11 +83,11 @@ export async function handleTicTacToe(message: Message, args: string[]): Promise
 export async function handleTTTButton(interaction: ButtonInteraction): Promise<void> {
   const idx = parseInt(interaction.customId.replace("ttt_", ""));
   const game = getTTTGame(interaction.message.id);
-  if (!game) { await interaction.reply({ content: "❌ Game not found.", ephemeral: true }); return; }
+  if (!game) { await interaction.reply({ content: "Game not found.", ephemeral: true }); return; }
 
   const currentPlayerId = game.currentTurn === "X" ? game.playerX : game.playerO;
   if (interaction.user.id !== currentPlayerId) {
-    await interaction.reply({ content: "❌ It's not your turn!", ephemeral: true }); return;
+    await interaction.reply({ content: "It's not your turn!", ephemeral: true }); return;
   }
 
   game.board[idx] = game.currentTurn;
@@ -96,11 +96,11 @@ export async function handleTTTButton(interaction: ButtonInteraction): Promise<v
   if (winner) {
     deleteTTTGame(interaction.message.id);
     if (winner === "draw") {
-      const embed = buildEmbed(game, "🤝 It's a **draw**!", 0xf1c40f);
+      const embed = buildEmbed(game, "It's a **draw**!", 0xf1c40f);
       await interaction.update({ embeds: [embed], components: buildBoard(game, true) });
     } else {
       const winnerId = winner === "X" ? game.playerX : game.playerO;
-      const embed = buildEmbed(game, `🎉 <@${winnerId}> wins!`, 0x2ecc71);
+      const embed = buildEmbed(game, `<@${winnerId}> wins!`, 0x2ecc71);
       await interaction.update({ embeds: [embed], components: buildBoard(game, true) });
     }
     return;

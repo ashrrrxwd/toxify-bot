@@ -60,8 +60,8 @@ export const event = {
             .setColor(0x6c5ce7)
             .setAuthor({ name: `level up  —  ${message.author.username}`, iconURL: message.author.displayAvatarURL() })
             .setDescription(
-              `${message.author} reached **level ${result.newLevel}** 💬` +
-              (caseLines.length ? `\n\n🎁 **rewards:** ${caseLines.join("  ·  ")}\nopen with \`,open <type>\`` : ""),
+              `${message.author} reached **level ${result.newLevel}**` +
+              (caseLines.length ? `\n\n**rewards:** ${caseLines.join("  ·  ")}\nopen with \`,open <type>\`` : ""),
             )
             .setFooter({ text: "earned from messages" })
             .setTimestamp();
@@ -280,16 +280,16 @@ export const event = {
           }
           const me = message.guild?.members.me;
           if (!me?.permissions.has("ManageRoles")) {
-            await message.reply({ embeds: [new EmbedBuilder().setColor(0xc0392b).setDescription("⚠️ i don't have the **Manage Roles** permission, so i can't assign roles. give me that permission first.")] }).catch(() => null); break;
+            await message.reply({ embeds: [new EmbedBuilder().setColor(0xc0392b).setDescription("i don't have the **Manage Roles** permission, so i can't assign roles. give me that permission first.")] }).catch(() => null); break;
           }
           if (role.managed) {
-            await message.reply({ embeds: [new EmbedBuilder().setColor(0xc0392b).setDescription(`⚠️ **${role.name}** is managed by an integration/bot and can't be assigned manually.`)] }).catch(() => null); break;
+            await message.reply({ embeds: [new EmbedBuilder().setColor(0xc0392b).setDescription(`**${role.name}** is managed by an integration/bot and can't be assigned manually.`)] }).catch(() => null); break;
           }
           if (me.roles.highest.comparePositionTo(role) <= 0) {
-            await message.reply({ embeds: [new EmbedBuilder().setColor(0xc0392b).setDescription(`⚠️ **${role.name}** is **higher than (or equal to) my highest role**, so Discord won't let me assign it.\n\nMove my role above **${role.name}** in **Server Settings → Roles**, then try again.`)] }).catch(() => null); break;
+            await message.reply({ embeds: [new EmbedBuilder().setColor(0xc0392b).setDescription(`**${role.name}** is **higher than (or equal to) my highest role**, so Discord won't let me assign it.\n\nMove my role above **${role.name}** in **Server Settings → Roles**, then try again.`)] }).catch(() => null); break;
           }
           setGuildSettings(message.guildId, { autoRoleId: role.id });
-          await message.reply({ embeds: [new EmbedBuilder().setColor(0x27ae60).setDescription(`✅ autorole set to ${role}  —  new members will automatically receive this role.`)] }).catch(() => null);
+          await message.reply({ embeds: [new EmbedBuilder().setColor(0x27ae60).setDescription(`autorole set to ${role}  —  new members will automatically receive this role.`)] }).catch(() => null);
           break;
         }
         case "embed":             await handleEmbed(message, args); break;
@@ -347,7 +347,7 @@ export const event = {
           const threshold2 = parseInt(args.find((a) => /^\d+$/.test(a)) ?? "3") || 3;
           if (!ch2) { await message.reply("usage: `,starboard #channel [threshold]`  or `,starboard off`").catch(() => null); break; }
           setGuildSettings(message.guildId!, { starboardChannelId: ch2.id, starboardThreshold: threshold2 });
-          await message.reply(`starboard set to ${ch2} — threshold: **${threshold2}** ⭐`).catch(() => null); break;
+          await message.reply(`starboard set to ${ch2} — threshold: **${threshold2}**`).catch(() => null); break;
         }
         case "antiraid": {
           if (!message.member?.permissions.has(PermissionFlagsBits.ManageGuild)) {
@@ -408,7 +408,7 @@ export const event = {
       }
     } catch (err) {
       logger.error({ err, cmd }, "Prefix command error");
-      await message.reply("❌ An error occurred running that command.").catch(() => null);
+      await message.reply("An error occurred running that command.").catch(() => null);
     }
   },
 };

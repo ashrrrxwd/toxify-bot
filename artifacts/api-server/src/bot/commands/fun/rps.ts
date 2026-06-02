@@ -41,7 +41,7 @@ export const command: Command = {
     const result = getResult(userChoice, botChoice);
 
     const color = result === "win" ? 0x2ecc71 : result === "lose" ? 0xe74c3c : 0xf1c40f;
-    const resultText = result === "win" ? "You win! 🎉" : result === "lose" ? "You lose! 😔" : "It's a draw! 🤝";
+    const resultText = result === "win" ? "You win!" : result === "lose" ? "You lose!" : "It's a draw!";
 
     const embed = new EmbedBuilder()
       .setColor(color)

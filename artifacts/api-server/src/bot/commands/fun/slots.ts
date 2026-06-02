@@ -59,9 +59,9 @@ export const command: Command = {
 
     const embed = new EmbedBuilder()
       .setColor(winnings > bet ? 0x2ecc71 : winnings > 0 ? 0xf1c40f : 0xe74c3c)
-      .setTitle("🎰 Slot Machine")
+      .setTitle("Slot Machine")
       .setDescription(`[ ${a} | ${b} | ${c} ]\n\n${resultText}`)
-      .addFields({ name: "New Balance", value: `💵 ${newBalance.toLocaleString()} coins` })
+      .addFields({ name: "New Balance", value: `${newBalance.toLocaleString()} coins` })
       .setTimestamp();
 
     await interaction.reply({ embeds: [embed] });

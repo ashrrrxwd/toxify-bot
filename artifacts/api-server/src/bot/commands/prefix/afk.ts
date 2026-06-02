@@ -12,7 +12,7 @@ export async function handleAFK(message: Message, args: string[]): Promise<void>
   setAFK(message.author.id, message.guildId, reason);
   await reply(message, {
     embeds: [new EmbedBuilder().setColor(0x95a5a6)
-      .setDescription(`💤 **${message.author.displayName}** is now AFK: *${reason}*`)]
+      .setDescription(`**${message.author.displayName}** is now AFK: *${reason}*`)]
   });
 }
 
@@ -24,7 +24,7 @@ export async function handleAFKCheck(message: Message): Promise<void> {
     clearAFK(message.author.id, message.guildId);
     const elapsed = Math.floor((Date.now() - afk.setAt) / 1000);
     const timeStr = elapsed < 60 ? `${elapsed}s` : elapsed < 3600 ? `${Math.floor(elapsed / 60)}m` : `${Math.floor(elapsed / 3600)}h`;
-    await message.reply(`👋 Welcome back, ${message.author}! You were AFK for **${timeStr}**.`).catch(() => null);
+    await message.reply(`Welcome back, ${message.author}! You were AFK for **${timeStr}**.`).catch(() => null);
   }
 
   const mentioned = message.mentions.users;
@@ -36,7 +36,7 @@ export async function handleAFKCheck(message: Message): Promise<void> {
       const timeStr = elapsed < 60 ? `${elapsed}s` : elapsed < 3600 ? `${Math.floor(elapsed / 60)}m` : `${Math.floor(elapsed / 3600)}h`;
       await message.reply({
         embeds: [new EmbedBuilder().setColor(0x95a5a6)
-          .setDescription(`💤 **${user.displayName}** is AFK: *${mentionedAFK.reason}* (${timeStr} ago)`)]
+          .setDescription(`**${user.displayName}** is AFK: *${mentionedAFK.reason}* (${timeStr} ago)`)]
       }).catch(() => null);
       break;
     }

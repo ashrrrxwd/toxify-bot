@@ -15,7 +15,7 @@ export const command: Command = {
 
     const top = getTopUsers(interaction.guildId, 10);
 
-    const medals = ["🥇", "🥈", "🥉"];
+    const medals = ["1.", "2.", "3."];
     const lines = top.map((u, i) => {
       const medal = medals[i] ?? `**${i + 1}.**`;
       return `${medal} <@${u.userId}> — **${(u.balance + u.bank).toLocaleString()} coins**`;

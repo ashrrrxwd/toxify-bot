@@ -44,7 +44,7 @@ export const command: Command = {
 
     const embed = new EmbedBuilder()
       .setColor(color)
-      .setTitle("🎱 Magic 8-Ball")
+      .setTitle("Magic 8-Ball")
       .addFields(
         { name: "Question", value: question },
         { name: "Answer", value: response.text }

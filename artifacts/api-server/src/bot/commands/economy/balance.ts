@@ -24,9 +24,9 @@ export const command: Command = {
       .setTitle(`${target.username}'s Balance`)
       .setThumbnail(target.displayAvatarURL())
       .addFields(
-        { name: "Wallet", value: `💵 ${eco.balance.toLocaleString()} coins`, inline: true },
-        { name: "Bank", value: `🏦 ${eco.bank.toLocaleString()} coins`, inline: true },
-        { name: "Net Worth", value: `💰 ${(eco.balance + eco.bank).toLocaleString()} coins`, inline: true }
+        { name: "Wallet", value: `${eco.balance.toLocaleString()} coins`, inline: true },
+        { name: "Bank", value: `${eco.bank.toLocaleString()} coins`, inline: true },
+        { name: "Net Worth", value: `${(eco.balance + eco.bank).toLocaleString()} coins`, inline: true }
       )
       .setTimestamp();
 

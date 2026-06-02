@@ -296,7 +296,7 @@ export async function handleNuke(message: Message): Promise<void> {
   await ch.delete(`Nuke by ${message.author.tag}`).catch(() => null);
   await cloned.send({
     embeds: [new EmbedBuilder().setColor(C.red)
-      .setDescription("💥 channel nuked.")
+      .setDescription("channel nuked.")
       .setFooter({ text: `by ${message.author.tag}` }).setTimestamp()],
   }).catch(() => null);
 }
@@ -481,13 +481,13 @@ export async function handleLockdown(message: Message, args: string[]): Promise<
     (c) => c.type === 0 && c.permissionsFor(everyone)?.has(PermissionFlagsBits.SendMessages) !== false,
   );
 
-  const pending = await reply(message, `🔒 locking **${textChannels.size}** channel${textChannels.size !== 1 ? "s" : ""}…`);
+  const pending = await reply(message, `locking **${textChannels.size}** channel${textChannels.size !== 1 ? "s" : ""}…`);
   let done = 0;
   for (const [, ch] of textChannels) {
     await (ch as TextChannel).permissionOverwrites.edit(everyone, { SendMessages: false }, { reason }).catch(() => null);
     done++;
   }
-  await (pending as any)?.edit?.(`🔒 **lockdown active** — locked **${done}** channel${done !== 1 ? "s" : ""}. Use \`,unlockdown\` to restore.`).catch(() => null);
+  await (pending as any)?.edit?.(`**lockdown active** — locked **${done}** channel${done !== 1 ? "s" : ""}. Use \`,unlockdown\` to restore.`).catch(() => null);
 }
 
 export async function handleUnlockdown(message: Message, args: string[]): Promise<void> {
@@ -502,13 +502,13 @@ export async function handleUnlockdown(message: Message, args: string[]): Promis
     (c) => c.type === 0 && c.permissionsFor(everyone)?.has(PermissionFlagsBits.SendMessages) === false,
   );
 
-  const pending = await reply(message, `🔓 unlocking **${lockedChannels.size}** channel${lockedChannels.size !== 1 ? "s" : ""}…`);
+  const pending = await reply(message, `unlocking **${lockedChannels.size}** channel${lockedChannels.size !== 1 ? "s" : ""}…`);
   let done = 0;
   for (const [, ch] of lockedChannels) {
     await (ch as TextChannel).permissionOverwrites.edit(everyone, { SendMessages: null }, { reason }).catch(() => null);
     done++;
   }
-  await (pending as any)?.edit?.(`🔓 **lockdown lifted** — unlocked **${done}** channel${done !== 1 ? "s" : ""}.`).catch(() => null);
+  await (pending as any)?.edit?.(`**lockdown lifted** — unlocked **${done}** channel${done !== 1 ? "s" : ""}.`).catch(() => null);
 }
 
 export async function handleBanlist(message: Message): Promise<void> {

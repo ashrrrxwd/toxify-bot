@@ -18,7 +18,7 @@ export const event = {
         const logCh = logChId ? (member.guild.channels.cache.get(logChId) as TextChannel | undefined) : undefined;
         await logCh?.send({
           embeds: [new EmbedBuilder().setColor(0xc0392b)
-            .setTitle("⚠️ Autorole failed")
+            .setTitle("Autorole failed")
             .setDescription(`Couldn't give <@&${settings.autoRoleId}> to <@${member.id}>.\n\nMake sure i have **Manage Roles** and that my role is **above** the autorole in **Server Settings → Roles**.`)
             .setTimestamp()],
         }).catch(() => null);
@@ -45,7 +45,7 @@ export const event = {
       if (logCh) {
         const embed = new EmbedBuilder().setColor(0x27ae60)
           .setAuthor({ name: member.user.tag, iconURL: member.user.displayAvatarURL() })
-          .setDescription(`📥 **Member joined** — <@${member.id}>`)
+          .setDescription(`**Member joined** — <@${member.id}>`)
           .addFields(
             { name: "account created", value: `<t:${Math.floor(member.user.createdTimestamp / 1000)}:R>`, inline: true },
             { name: "member count", value: member.guild.memberCount.toLocaleString(), inline: true },
@@ -80,7 +80,7 @@ export const event = {
           const logCh = member.guild.channels.cache.get(settings.serverLogChannelId) as TextChannel | undefined;
           await logCh?.send({
             embeds: [new EmbedBuilder().setColor(0xc0392b)
-              .setTitle("🚨 Anti-Raid Lockdown")
+              .setTitle("Anti-Raid Lockdown")
               .setDescription(`**${windowJoins.length}** members joined in ${antiRaid.windowMs / 1000}s — server locked.\nUnlock with \`,antiraid off\` then use \`,unlock\` in each channel.`)
               .setTimestamp()],
           }).catch(() => null);

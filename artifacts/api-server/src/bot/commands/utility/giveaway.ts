@@ -70,13 +70,13 @@ export async function endGiveaway(
 
     const embed = new EmbedBuilder()
       .setColor(reroll ? 0x9b59b6 : 0xe91e63)
-      .setTitle(`🎉 ${reroll ? "Giveaway Rerolled" : "Giveaway Ended"} — ${giveaway.prize}`)
+      .setTitle(`${reroll ? "Giveaway Rerolled" : "Giveaway Ended"} — ${giveaway.prize}`)
       .setDescription(`**Winner(s):** ${winnersText}\n\nHosted by <@${giveaway.hostId}>`)
       .setTimestamp();
 
     await message.edit({ embeds: [embed] });
     await channel.send({
-      content: `🎉 Congratulations ${winnersText}! You won **${giveaway.prize}**!`,
+      content: `Congratulations ${winnersText}! You won **${giveaway.prize}**!`,
       embeds: [],
     });
   } catch (err) {
@@ -146,7 +146,7 @@ export const command: Command = {
 
       const embed = new EmbedBuilder()
         .setColor(0xe91e63)
-        .setTitle(`🎉 GIVEAWAY — ${prize}`)
+        .setTitle(`GIVEAWAY — ${prize}`)
         .setDescription(
           `React with 🎉 to enter!\n\n**Winners:** ${winners}\n**Ends:** <t:${Math.floor(endsAt.getTime() / 1000)}:R>\n**Hosted by:** ${interaction.user}`
         )

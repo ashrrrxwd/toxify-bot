@@ -24,9 +24,9 @@ export async function handleAutomod(message: Message, args: string[]): Promise<v
     const embed = new EmbedBuilder().setColor(0x2b2d31)
       .setTitle(`automod — ${message.guild?.name}`)
       .addFields(
-        { name: "anti-spam",    value: am.antiSpam   ? `✅ on  (threshold: ${am.spamThreshold} msg/5s)` : "❌ off", inline: true },
-        { name: "anti-invite",  value: am.antiInvite ? "✅ on" : "❌ off", inline: true },
-        { name: "anti-links",   value: am.antiLinks  ? "✅ on" : "❌ off", inline: true },
+        { name: "anti-spam",    value: am.antiSpam   ? `on  (threshold: ${am.spamThreshold} msg/5s)` : "off", inline: true },
+        { name: "anti-invite",  value: am.antiInvite ? "on" : "off", inline: true },
+        { name: "anti-links",   value: am.antiLinks  ? "on" : "off", inline: true },
         { name: "bad words",    value: am.badWords.length ? `${am.badWords.length} word${am.badWords.length !== 1 ? "s" : ""} — use \`,automod badwords list\`` : "none", inline: true },
         { name: "ignored channels", value: am.ignoredChannels.map((id) => `<#${id}>`).join(" ") || "none", inline: false },
         { name: "ignored roles",    value: am.ignoredRoles.map((id) => `<@&${id}>`).join(" ")   || "none", inline: false },

@@ -14,11 +14,11 @@ export async function execute(interaction: ChatInputCommandInteraction): Promise
 
   const embed = new EmbedBuilder()
     .setColor(0x5865f2)
-    .setTitle("📋 All Commands")
+    .setTitle("All Commands")
     .setDescription(`All commands use the \`${prefix}\` prefix. Type \`${prefix}help\` anytime to see this list.`)
     .addFields(
       {
-        name: "🛡️ Moderation",
+        name: "Moderation",
         value: [
           `\`${prefix}ban\` \`${prefix}kick\` \`${prefix}mute\` \`${prefix}unmute\``,
           `\`${prefix}warn\` \`${prefix}warnings\` \`${prefix}purge\``,
@@ -26,7 +26,7 @@ export async function execute(interaction: ChatInputCommandInteraction): Promise
         ].join("\n"),
       },
       {
-        name: "💰 Economy",
+        name: "Economy",
         value: [
           `\`${prefix}balance\` \`${prefix}daily\` \`${prefix}work\``,
           `\`${prefix}deposit\` \`${prefix}withdraw\` \`${prefix}rob\``,
@@ -34,11 +34,11 @@ export async function execute(interaction: ChatInputCommandInteraction): Promise
         ].join("\n"),
       },
       {
-        name: "🎮 Fun",
+        name: "Fun",
         value: `\`${prefix}coinflip\` \`${prefix}slots\` \`${prefix}8ball\` \`${prefix}rps\``,
       },
       {
-        name: "🎉 Giveaway",
+        name: "Giveaway",
         value: [
           `\`${prefix}gstart\` — start a giveaway`,
           `\`${prefix}gend\` — end a giveaway early`,
@@ -47,11 +47,11 @@ export async function execute(interaction: ChatInputCommandInteraction): Promise
         ].join("\n"),
       },
       {
-        name: "⭐ Leveling",
+        name: "Leveling",
         value: `\`${prefix}rank\` \`${prefix}xplb\``,
       },
       {
-        name: "📊 Stats",
+        name: "Stats",
         value: [
           `\`${prefix}stats [@user]\` — user stats (messages, voice, XP)`,
           `\`${prefix}su [@user]\` — same as stats`,
@@ -59,7 +59,7 @@ export async function execute(interaction: ChatInputCommandInteraction): Promise
         ].join("\n"),
       },
       {
-        name: "🔧 Utility",
+        name: "Utility",
         value: [
           `\`${prefix}userinfo\` \`${prefix}serverinfo\` \`${prefix}avatar\``,
           `\`${prefix}ping\` \`${prefix}snipe\` \`${prefix}embed\` \`${prefix}role\``,

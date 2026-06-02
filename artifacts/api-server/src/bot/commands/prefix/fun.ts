@@ -148,14 +148,14 @@ export async function handleIP(message: Message, args: string[]): Promise<void> 
 
   const embed = new EmbedBuilder().setColor(C.red)
     .setAuthor({ name: target.username, iconURL: target.displayAvatarURL() })
-    .setTitle("🌐 IP Address Located")
+    .setTitle("IP Address Located")
     .setDescription(`Tracing <@${target.id}>...\n\`\`\`\nResolving host... done\nBypassing firewall... done\nTriangulating... done\n\`\`\``)
     .addFields(
       { name: "IP Address", value: `\`${ip}:${port}\``, inline: true },
       { name: "ISP", value: isps[h % isps.length], inline: true },
       { name: "Location", value: cities[(h >>> 4) % cities.length], inline: true },
     )
-    .setFooter({ text: "this is 100% fake — just a joke, no real data 😄" })
+    .setFooter({ text: "this is 100% fake — just a joke, no real data" })
     .setTimestamp();
   await reply(message, { embeds: [embed] });
 }
@@ -373,8 +373,8 @@ export async function handleUrban(message: Message, args: string[]): Promise<voi
         .setDescription(clean(entry.definition))
         .addFields(
           { name: "example", value: clean(entry.example) || "—" },
-          { name: "👍", value: entry.thumbs_up.toLocaleString(), inline: true },
-          { name: "👎", value: entry.thumbs_down.toLocaleString(), inline: true },
+          { name: "Upvotes", value: entry.thumbs_up.toLocaleString(), inline: true },
+          { name: "Downvotes", value: entry.thumbs_down.toLocaleString(), inline: true },
         )
         .setFooter({ text: `by ${entry.author}` }).setTimestamp(new Date(entry.written_on))],
     });

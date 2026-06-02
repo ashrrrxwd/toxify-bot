@@ -41,7 +41,7 @@ export const command: Command = {
       .setColor(0xf1c40f)
       .setTitle("Daily Reward Claimed!")
       .setDescription(`You received **${DAILY_AMOUNT.toLocaleString()} coins**!`)
-      .addFields({ name: "New Balance", value: `💵 ${(eco.balance + DAILY_AMOUNT).toLocaleString()} coins` })
+      .addFields({ name: "New Balance", value: `${(eco.balance + DAILY_AMOUNT).toLocaleString()} coins` })
       .setTimestamp();
 
     await interaction.reply({ embeds: [embed] });

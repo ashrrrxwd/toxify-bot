@@ -179,10 +179,10 @@ export async function handleQuickRole(message: Message, args: string[]): Promise
   try {
     if (target.roles.cache.has(role.id)) {
       await target.roles.remove(role);
-      await reply(message, `➖ removed **${role.name}** from ${target.user.tag}.`);
+      await reply(message, `removed **${role.name}** from ${target.user.tag}.`);
     } else {
       await target.roles.add(role);
-      await reply(message, `➕ added **${role.name}** to ${target.user.tag}.`);
+      await reply(message, `added **${role.name}** to ${target.user.tag}.`);
     }
   } catch { await reply(message, "failed to modify roles — check my permissions and role position."); }
 }
@@ -232,14 +232,14 @@ export async function handleSetup(message: Message, args: string[]): Promise<voi
     if (!role) { await reply(message, "usage: `,setup autorole @role`"); return; }
     const me = message.guild?.members.me;
     if (!me?.permissions.has(PermissionFlagsBits.ManageRoles)) {
-      await reply(message, "⚠️ i don't have the **Manage Roles** permission, so i can't assign roles. give me that permission first."); return;
+      await reply(message, "i don't have the **Manage Roles** permission, so i can't assign roles. give me that permission first."); return;
     }
-    if (role.managed) { await reply(message, `⚠️ **${role.name}** is managed by an integration/bot and can't be assigned manually.`); return; }
+    if (role.managed) { await reply(message, `**${role.name}** is managed by an integration/bot and can't be assigned manually.`); return; }
     if (me.roles.highest.comparePositionTo(role) <= 0) {
-      await reply(message, `⚠️ **${role.name}** is **higher than (or equal to) my highest role**, so Discord won't let me assign it. Move my role above it in **Server Settings → Roles**, then try again.`); return;
+      await reply(message, `**${role.name}** is **higher than (or equal to) my highest role**, so Discord won't let me assign it. Move my role above it in **Server Settings → Roles**, then try again.`); return;
     }
     setGuildSettings(message.guildId, { autoRoleId: role.id });
-    await reply(message, `✅ autorole set to ${role} — new members will automatically receive this role.`);
+    await reply(message, `autorole set to ${role} — new members will automatically receive this role.`);
   } else if (sub === "modlog") {
     const ch = message.mentions.channels.first() as TextChannel | undefined;
     if (!ch) { await reply(message, "usage: `,setup modlog #channel`"); return; }
@@ -515,7 +515,7 @@ export async function handleRemind(message: Message, args: string[]): Promise<vo
   const id = randomUUID().slice(0, 8);
   addReminder({ id, userId: message.author.id, channelId: message.channelId, guildId: message.guildId, message: text, remindAt: Date.now() + ms });
   const ts = Math.floor((Date.now() + ms) / 1000);
-  await reply(message, `✅ I'll remind you <t:${ts}:R> — \`${text}\`  (\`id: ${id}\`)`);
+  await reply(message, `I'll remind you <t:${ts}:R> — \`${text}\`  (\`id: ${id}\`)`);
 }
 
 export async function handleReminders(message: Message): Promise<void> {

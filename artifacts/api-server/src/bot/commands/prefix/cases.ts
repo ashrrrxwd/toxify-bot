@@ -88,7 +88,7 @@ export async function handleOpen(message: Message, args: string[]): Promise<void
   if (reward.type === "coins") {
     const eco = getEconomyUser(userId, guildId);
     setEconomyUser(userId, guildId, { balance: eco.balance + reward.amount });
-    resultLine = `💰  **${reward.amount.toLocaleString()} coins** added to your wallet!`;
+    resultLine = `**${reward.amount.toLocaleString()} coins** added to your wallet!`;
     color = C.gold;
   } else {
     const a = reward.animal;

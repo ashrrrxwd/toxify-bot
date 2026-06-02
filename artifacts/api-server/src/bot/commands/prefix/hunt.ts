@@ -107,7 +107,7 @@ export async function handleSell(message: Message, args: string[]): Promise<void
     setEconomyUser(userId, guildId, { balance: eco.balance + coins });
     await reply(message, {
       embeds: [new EmbedBuilder().setColor(C.gold)
-        .setDescription(`sold all animals for **${coins.toLocaleString()}** coins  🏷️`)],
+        .setDescription(`sold all animals for **${coins.toLocaleString()}** coins`)],
     });
     return;
   }

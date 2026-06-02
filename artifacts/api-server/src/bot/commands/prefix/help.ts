@@ -3,17 +3,17 @@ import {
 } from "discord.js";
 
 export const CATEGORIES = [
-  { value: "moderation", label: "Moderation",      emoji: "🔨", description: "ban, kick, mute, warn, purge…"        },
-  { value: "economy",    label: "Economy",          emoji: "💰", description: "balance, daily, work, rob, shop…"     },
-  { value: "games",      label: "Games",            emoji: "🎮", description: "blackjack, tictactoe, slots, rps…"    },
-  { value: "fun",        label: "Fun",              emoji: "🎉", description: "8ball, urban, pp, iq, mock, uwu…"     },
-  { value: "leveling",   label: "Leveling & Stats", emoji: "⭐", description: "rank, xp leaderboard, stats card…"   },
-  { value: "giveaway",   label: "Giveaway",         emoji: "🎁", description: "start, end, reroll, list…"           },
-  { value: "utility",    label: "Utility",          emoji: "🔧", description: "userinfo, snipe, remind, calc, steal…"},
-  { value: "hunting",    label: "Hunt & Battle",    emoji: "⚔️", description: "hunt animals, zoo, sell, battle…"    },
-  { value: "server",     label: "Server Features",  emoji: "🏠", description: "tickets, reactroles, starboard, automod, logs…" },
-  { value: "setup",      label: "Setup & Custom",   emoji: "⚙️", description: "welcome, autorole, prefix, voicemaster…" },
-  { value: "music",      label: "Music",            emoji: "🎵", description: "play, skip, queue, loop, volume…"    },
+  { value: "moderation", label: "Moderation",      description: "ban, kick, mute, warn, purge…"        },
+  { value: "economy",    label: "Economy",          description: "balance, daily, work, rob, shop…"     },
+  { value: "games",      label: "Games",            description: "blackjack, tictactoe, slots, rps…"    },
+  { value: "fun",        label: "Fun",              description: "8ball, urban, pp, iq, mock, uwu…"     },
+  { value: "leveling",   label: "Leveling & Stats", description: "rank, xp leaderboard, stats card…"   },
+  { value: "giveaway",   label: "Giveaway",         description: "start, end, reroll, list…"           },
+  { value: "utility",    label: "Utility",          description: "userinfo, snipe, remind, calc, steal…"},
+  { value: "hunting",    label: "Hunt & Battle",    description: "hunt animals, zoo, sell, battle…"    },
+  { value: "server",     label: "Server Features",  description: "tickets, reactroles, starboard, automod, logs…" },
+  { value: "setup",      label: "Setup & Custom",   description: "welcome, autorole, prefix, voicemaster…" },
+  { value: "music",      label: "Music",            description: "play, skip, queue, loop, volume…"    },
 ] as const;
 
 export type Category = (typeof CATEGORIES)[number]["value"];
@@ -27,7 +27,6 @@ export function helpSelectMenu(active?: Category): ActionRowBuilder<StringSelect
         new StringSelectMenuOptionBuilder()
           .setValue(c.value)
           .setLabel(c.label)
-          .setEmoji(c.emoji)
           .setDescription(c.description)
           .setDefault(c.value === active)
       )
@@ -40,7 +39,7 @@ export function buildLandingEmbed(botName: string, prefix: string, avatarURL: st
     .setColor(0x2b2d31)
     .setAuthor({ name: `${botName}  •  prefix: ${prefix}`, iconURL: avatarURL })
     .setDescription(
-      CATEGORIES.map((c) => `${c.emoji}  **${c.label}** — ${c.description}`).join("\n")
+      CATEGORIES.map((c) => `**${c.label}** — ${c.description}`).join("\n")
     )
     .setFooter({ text: "select a category below to view commands" })
     .setTimestamp();
@@ -52,7 +51,7 @@ export function buildCategoryEmbed(category: Category, prefix: string, botName: 
 
   const fields: Record<Category, { name: string; lines: string[] }> = {
     moderation: {
-      name: "🔨 Moderation",
+      name: "Moderation",
       lines: [
         `\`${p}ban @user [reason]\`  •  \`${p}kick @user [reason]\`  •  \`${p}unban <id>\``,
         `\`${p}softban @user\`  •  \`${p}tempban @user <dur>\`  •  \`${p}banlist\``,
@@ -70,7 +69,7 @@ export function buildCategoryEmbed(category: Category, prefix: string, botName: 
       ],
     },
     economy: {
-      name: "💰 Economy",
+      name: "Economy",
       lines: [
         `\`${p}balance [@user]\`  •  \`${p}daily\`  •  \`${p}work\``,
         `\`${p}deposit <amt|all>\`  •  \`${p}withdraw <amt|all>\``,
@@ -81,7 +80,7 @@ export function buildCategoryEmbed(category: Category, prefix: string, botName: 
       ],
     },
     hunting: {
-      name: "⚔️ Hunt & Battle",
+      name: "Hunt & Battle",
       lines: [
         `\`${p}hunt\` — hunt for animals (30s cooldown)  •  20 different animals across 5 rarities`,
         `\`${p}zoo [@user]\` — view your animal collection`,
@@ -92,7 +91,7 @@ export function buildCategoryEmbed(category: Category, prefix: string, botName: 
       ],
     },
     games: {
-      name: "🎮 Games",
+      name: "Games",
       lines: [
         `\`${p}blackjack <bet>\` — hit or stand against the dealer`,
         `\`${p}tictactoe @user\` — classic 3×3 board with buttons`,
@@ -102,7 +101,7 @@ export function buildCategoryEmbed(category: Category, prefix: string, botName: 
       ],
     },
     fun: {
-      name: "🎉 Fun",
+      name: "Fun",
       lines: [
         `\`${p}8ball <question>\`  •  \`${p}joke\`  •  \`${p}fact\``,
         `\`${p}wyr\`  •  \`${p}truth\`  •  \`${p}dare\``,
@@ -113,7 +112,7 @@ export function buildCategoryEmbed(category: Category, prefix: string, botName: 
       ],
     },
     leveling: {
-      name: "⭐ Leveling & Stats",
+      name: "Leveling & Stats",
       lines: [
         `\`${p}rank [@user]\` — level card with XP progress bar`,
         `\`${p}xplb\` — server XP leaderboard`,
@@ -122,7 +121,7 @@ export function buildCategoryEmbed(category: Category, prefix: string, botName: 
       ],
     },
     giveaway: {
-      name: "🎁 Giveaway",
+      name: "Giveaway",
       lines: [
         `\`${p}gstart <dur> <winners> <prize>\` — start a giveaway`,
         `\`${p}gend <messageID>\` — end a giveaway early`,
@@ -131,7 +130,7 @@ export function buildCategoryEmbed(category: Category, prefix: string, botName: 
       ],
     },
     utility: {
-      name: "🔧 Utility",
+      name: "Utility",
       lines: [
         `\`${p}userinfo [@user]\`  •  \`${p}serverinfo\`  •  \`${p}roleinfo @role\`  •  \`${p}botinfo\``,
         `\`${p}avatar [@user]\`  •  \`${p}ping\`  •  \`${p}color <hex>\``,
@@ -146,7 +145,7 @@ export function buildCategoryEmbed(category: Category, prefix: string, botName: 
       ],
     },
     server: {
-      name: "🏠 Server Features",
+      name: "Server Features",
       lines: [
         `**Tickets**`,
         `\`${p}ticket setup #category [#log]\` — post a ticket panel  •  \`${p}ticket list\``,
@@ -159,7 +158,7 @@ export function buildCategoryEmbed(category: Category, prefix: string, botName: 
         `\`${p}reactrole create [#ch] <title>\` — create panel  •  \`${p}reactrole list\``,
         `\`${p}reactrole add <msgId> <emoji> @role [label]\`  •  \`${p}reactrole remove <msgId> @role\``,
         `**Starboard**`,
-        `\`${p}starboard #channel [threshold]\` — setup  •  \`${p}starboard off\`  (default threshold: 3⭐)`,
+        `\`${p}starboard #channel [threshold]\` — setup  •  \`${p}starboard off\`  (default threshold: 3)`,
         `**Server Logs**`,
         `\`${p}serverlog #channel\` — log edits/deletes/joins/leaves  •  \`${p}serverlog off\``,
         `**Automod**`,
@@ -171,7 +170,7 @@ export function buildCategoryEmbed(category: Category, prefix: string, botName: 
       ],
     },
     music: {
-      name: "🎵 Music",
+      name: "Music",
       lines: [
         `\`${p}play <query|URL>\` — search YouTube or paste a link to play`,
         `\`${p}skip\` — skip current track  •  \`${p}stop\` — stop & leave`,
@@ -185,7 +184,7 @@ export function buildCategoryEmbed(category: Category, prefix: string, botName: 
       ],
     },
     setup: {
-      name: "⚙️ Setup & Custom",
+      name: "Setup & Custom",
       lines: [
         `\`${p}setup welcome #ch [msg]\` — welcome message`,
         `\`${p}setup goodbye #ch [msg]\` — goodbye message`,
@@ -206,7 +205,7 @@ export function buildCategoryEmbed(category: Category, prefix: string, botName: 
   const f = fields[category];
   return new EmbedBuilder()
     .setColor(0x2b2d31)
-    .setAuthor({ name: `${botName}  •  ${c.emoji} ${c.label}`, iconURL: avatarURL })
+    .setAuthor({ name: `${botName}  •  ${c.label}`, iconURL: avatarURL })
     .setDescription(f.lines.join("\n"))
     .setFooter({ text: `prefix: ${prefix}  •  use the menu to switch categories` })
     .setTimestamp();

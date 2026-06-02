@@ -29,7 +29,7 @@ export function ticketOpenButton(guildId: string): ActionRowBuilder<ButtonBuilde
   return new ActionRowBuilder<ButtonBuilder>().addComponents(
     new ButtonBuilder()
       .setCustomId("ticket_open")
-      .setLabel(`📩 ${label}`)
+      .setLabel(`${label}`)
       .setStyle(ButtonStyle.Primary),
   );
 }
@@ -38,7 +38,7 @@ export function buildPanelEmbed(guildId: string, guildName: string): EmbedBuilde
   const c = cfg(guildId);
   return new EmbedBuilder()
     .setColor(c.embedColor ?? 0x3b82f6)
-    .setTitle("🎟️ Support Tickets")
+    .setTitle("Support Tickets")
     .setDescription(
       c.panelDescription ??
       "Click the button below to open a support ticket.\nOur team will assist you as soon as possible.",
@@ -48,9 +48,9 @@ export function buildPanelEmbed(guildId: string, guildName: string): EmbedBuilde
 
 export function ticketActionRow(channelId: string): ActionRowBuilder<ButtonBuilder> {
   return new ActionRowBuilder<ButtonBuilder>().addComponents(
-    new ButtonBuilder().setCustomId(`ticket_close_${channelId}`).setLabel("🔒 Close").setStyle(ButtonStyle.Danger),
-    new ButtonBuilder().setCustomId(`ticket_claim_${channelId}`).setLabel("✋ Claim").setStyle(ButtonStyle.Secondary),
-    new ButtonBuilder().setCustomId(`ticket_transcript_${channelId}`).setLabel("📄 Transcript").setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId(`ticket_close_${channelId}`).setLabel("Close").setStyle(ButtonStyle.Danger),
+    new ButtonBuilder().setCustomId(`ticket_claim_${channelId}`).setLabel("Claim").setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId(`ticket_transcript_${channelId}`).setLabel("Transcript").setStyle(ButtonStyle.Secondary),
   );
 }
 
@@ -151,7 +151,7 @@ export async function handleTicket(message: Message, args: string[]): Promise<vo
       components: [ticketOpenButton(message.guildId)],
     });
     setGuildSettings(message.guildId, { ticketPanelMessageId: panel.id, ticketPanelChannelId: message.channelId });
-    await reply(message, `✅ ticket system set up!  •  category: **${category.name}**${logCh ? `  •  logs: ${logCh}` : ""}`);
+    await reply(message, `ticket system set up!  •  category: **${category.name}**${logCh ? `  •  logs: ${logCh}` : ""}`);
     return;
   }
 
@@ -196,7 +196,7 @@ export async function handleTicket(message: Message, args: string[]): Promise<vo
         embeds: [buildPanelEmbed(message.guildId, message.guild.name)],
         components: [ticketOpenButton(message.guildId)],
       });
-      await reply(message, "✅ panel refreshed."); return;
+      await reply(message, "panel refreshed."); return;
     }
     await reply(message, "usage: `,ticket panel description|color|button|refresh`"); return;
   }
@@ -257,7 +257,7 @@ export async function handleTicket(message: Message, args: string[]): Promise<vo
       const settings = getGuildSettings(message.guildId);
       const embed = new EmbedBuilder()
         .setColor(c.embedColor ?? 0x3b82f6)
-        .setTitle("🎟️ Ticket Config")
+        .setTitle("Ticket Config")
         .addFields(
           { name: "category",     value: settings.ticketCategoryId  ? `<#${settings.ticketCategoryId}>`   : "not set", inline: true },
           { name: "log channel",  value: settings.ticketLogChannelId ? `<#${settings.ticketLogChannelId}>` : "not set", inline: true },
@@ -289,7 +289,7 @@ export async function handleTicket(message: Message, args: string[]): Promise<vo
       if (bl.includes(user.id)) { await reply(message, `**${user.tag}** is already blacklisted.`); return; }
       bl.push(user.id);
       setGuildSettings(message.guildId, { ticketConfig: { ...c, blacklist: bl } });
-      await reply(message, `🚫 **${user.tag}** blacklisted from opening tickets.`); return;
+      await reply(message, `**${user.tag}** blacklisted from opening tickets.`); return;
     }
     if (action === "remove") {
       const user = message.mentions.users.first();
@@ -298,7 +298,7 @@ export async function handleTicket(message: Message, args: string[]): Promise<vo
       if (idx === -1) { await reply(message, `**${user.tag}** is not blacklisted.`); return; }
       bl.splice(idx, 1);
       setGuildSettings(message.guildId, { ticketConfig: { ...c, blacklist: bl } });
-      await reply(message, `✅ **${user.tag}** removed from ticket blacklist.`); return;
+      await reply(message, `**${user.tag}** removed from ticket blacklist.`); return;
     }
     if (action === "list") {
       if (!bl.length) { await reply(message, "ticket blacklist is empty."); return; }
@@ -325,7 +325,7 @@ export async function handleTicket(message: Message, args: string[]): Promise<vo
       ViewChannel: true, SendMessages: true, ReadMessageHistory: true, AttachFiles: true,
     });
     await reply(message, {
-      embeds: [new EmbedBuilder().setColor(0x27ae60).setDescription(`✅ Added **${user.tag}** to this ticket.`)],
+      embeds: [new EmbedBuilder().setColor(0x27ae60).setDescription(`Added **${user.tag}** to this ticket.`)],
     });
     return;
   }
@@ -382,7 +382,7 @@ export async function handleTicket(message: Message, args: string[]): Promise<vo
     const ch = message.channel as TextChannel;
     await ch.setName(ch.name.replace(/^ticket-/, "claimed-")).catch(() => null);
     await reply(message, {
-      embeds: [new EmbedBuilder().setColor(0xf0b132).setDescription(`✋ ${message.author} **claimed** this ticket.`)],
+      embeds: [new EmbedBuilder().setColor(0xf0b132).setDescription(`${message.author} **claimed** this ticket.`)],
     });
     return;
   }
@@ -414,7 +414,7 @@ export async function handleTicket(message: Message, args: string[]): Promise<vo
     const buf = await buildTranscript(message.channel as TextChannel, ticket);
     await (message.channel as TextChannel).send({
       embeds: [new EmbedBuilder().setColor(0x2b2d31)
-        .setDescription(`📄 transcript for **${(message.channel as TextChannel).name}**`)
+        .setDescription(`transcript for **${(message.channel as TextChannel).name}**`)
         .setTimestamp()],
       files: [new AttachmentBuilder(buf, { name: `transcript-${(message.channel as TextChannel).name}.txt` })],
     }).catch(() => null);
@@ -429,7 +429,7 @@ export async function handleTicket(message: Message, args: string[]): Promise<vo
     const open = getGuildTickets(message.guildId, true);
     if (!open.length) { await reply(message, "no open tickets."); return; }
     const lines = open.map((t, i) => {
-      const claim = t.claimedBy ? ` • ✋ <@${t.claimedBy}>` : "";
+      const claim = t.claimedBy ? ` • <@${t.claimedBy}>` : "";
       const topicPart = t.topic ? ` • \`${t.topic.slice(0, 25)}\`` : "";
       return `\`${String(i + 1).padStart(2)}\` <#${t.channelId}> — <@${t.userId}>${topicPart}${claim}`;
     });
@@ -538,7 +538,7 @@ export async function openTicket(
     if (logCh) {
       await logCh.send({
         embeds: [new EmbedBuilder().setColor(0x27ae60)
-          .setTitle("🎟️ Ticket Opened")
+          .setTitle("Ticket Opened")
           .addFields(
             { name: "User",    value: `<@${userId}> (\`${userId}\`)`, inline: true },
             { name: "Channel", value: `${ch}`,                         inline: true },
@@ -572,7 +572,7 @@ export async function closeTicket(
 
   await channel.send({
     embeds: [new EmbedBuilder().setColor(0xc0392b)
-      .setTitle("🔒 Ticket Closed")
+      .setTitle("Ticket Closed")
       .setDescription(
         `Closed by **${closedBy}**${reason ? `\n**Reason:** ${reason}` : ""}\n\nChannel deletes in **5 seconds**.`,
       )
@@ -586,7 +586,7 @@ export async function closeTicket(
     if (logCh) {
       await logCh.send({
         embeds: [new EmbedBuilder().setColor(0xc0392b)
-          .setTitle("🔒 Ticket Closed")
+          .setTitle("Ticket Closed")
           .addFields(
             { name: "Opened by",  value: `<@${ticket.userId}> (\`${ticket.userId}\`)`,     inline: true },
             { name: "Closed by",  value: closedBy,                                          inline: true },
@@ -619,7 +619,7 @@ export async function handleTranscriptButton(btn: ButtonInteraction, channelId: 
     const buf = await buildTranscript(channel, ticket);
     await btn.editReply({
       embeds: [new EmbedBuilder().setColor(0x2b2d31)
-        .setDescription(`📄 transcript for **${channel.name}**`)
+        .setDescription(`transcript for **${channel.name}**`)
         .setTimestamp()],
       files: [new AttachmentBuilder(buf, { name: `transcript-${channel.name}.txt` })],
     });

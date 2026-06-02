@@ -80,10 +80,12 @@ function fmtVoice(ms: number): string {
 // ── Section label ──────────────────────────────────────────────────────────
 function sectionLabel(ctx: SKRSContext2D, x: number, y: number, icon: string, label: string): void {
   ctx.font = "bold 13px 'DejaVu Sans'";
-  ctx.fillStyle = C.textSub;
-  ctx.fillText(icon, x, y);
+  if (icon) {
+    ctx.fillStyle = C.textSub;
+    ctx.fillText(icon, x, y);
+  }
   ctx.fillStyle = C.textWhite;
-  ctx.fillText(label, x + 22, y);
+  ctx.fillText(label, icon ? x + 22 : x, y);
 }
 
 // ── Horizontal stat bar row ────────────────────────────────────────────────
@@ -261,7 +263,7 @@ export async function generateStatsCard(d: StatsCardData): Promise<Buffer> {
   // ── MIDDLE SECTION ─────────────────────────────────────────────────────
   // Left: Server Ranks
   const rankY = 125;
-  sectionLabel(ctx, 20, rankY, "🏆", "Server Ranks");
+  sectionLabel(ctx, 20, rankY, "", "Server Ranks");
 
   rankRow(ctx, 20, rankY + 35, "Message", d.msgRank > 0 ? `#${d.msgRank}` : "No Data");
   rankRow(ctx, 20, rankY + 73, "Voice", d.voiceRank > 0 ? `#${d.voiceRank}` : "No Data");
@@ -285,7 +287,7 @@ export async function generateStatsCard(d: StatsCardData): Promise<Buffer> {
 
   // Right: Voice Activity
   const voiceY = rankY;
-  sectionLabel(ctx, 616, voiceY, "🔊", "Voice Activity");
+  sectionLabel(ctx, 616, voiceY, "", "Voice Activity");
   const maxV = Math.max(d.voiceDay1Ms, d.voiceDay7Ms, d.voiceDay14Ms, 1);
   statBar(ctx, 616, voiceY + 32, "1d", d.voiceDay1Ms, maxV, fmtVoice(d.voiceDay1Ms), C.pink);
   statBar(ctx, 616, voiceY + 58, "7d", d.voiceDay7Ms, maxV, fmtVoice(d.voiceDay7Ms), C.pink);
@@ -298,7 +300,7 @@ export async function generateStatsCard(d: StatsCardData): Promise<Buffer> {
   // ── BOTTOM SECTION ─────────────────────────────────────────────────────
   // Left: Top Channels & XP
   const botY = 258;
-  sectionLabel(ctx, 20, botY, "📈", "Top Channels & XP");
+  sectionLabel(ctx, 20, botY, "", "Top Channels & XP");
 
   const channels = d.topChannels.slice(0, 3);
   const maxCh = Math.max(...channels.map((c) => c.count), 1);
@@ -351,7 +353,7 @@ export async function generateStatsCard(d: StatsCardData): Promise<Buffer> {
   const chartAreaW = 555, chartAreaH = 115;
 
   // Chart title + legend
-  sectionLabel(ctx, chartAreaX, chartAreaY, "📊", "Charts");
+  sectionLabel(ctx, chartAreaX, chartAreaY, "", "Charts");
 
   // Legend
   ctx.fillStyle = C.green;

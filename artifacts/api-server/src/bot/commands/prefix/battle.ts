@@ -49,7 +49,7 @@ export async function handleBattle(message: Message, args: string[]): Promise<vo
 
   const embed = new EmbedBuilder()
     .setColor(C.gold)
-    .setAuthor({ name: "⚔️ battle challenge", iconURL: challenger.displayAvatarURL() })
+    .setAuthor({ name: "battle challenge", iconURL: challenger.displayAvatarURL() })
     .setDescription(
       `${challenger} has challenged ${target} to a battle!\n\n` +
       (bet > 0 ? `**Bet:** ${bet.toLocaleString()} coins each\n\n` : "") +
@@ -93,7 +93,7 @@ export async function handleAccept(message: Message): Promise<void> {
     const safeBet   = Math.min(battle.bet, loserEco.balance);
     setEconomyUser(winnerId, guildId, { balance: winnerEco.balance + safeBet });
     setEconomyUser(loserId,  guildId, { balance: Math.max(0, loserEco.balance - safeBet) });
-    resultLine = `\n${winnerTag} wins **${safeBet.toLocaleString()}** coins from ${loserTag}  💰`;
+    resultLine = `\n${winnerTag} wins **${safeBet.toLocaleString()}** coins from ${loserTag}`;
   }
 
   // Battle narration lines
@@ -108,7 +108,7 @@ export async function handleAccept(message: Message): Promise<void> {
 
   const embed = new EmbedBuilder()
     .setColor(challengerWins ? C.green : C.red)
-    .setAuthor({ name: "⚔️ battle result" })
+    .setAuthor({ name: "battle result" })
     .setDescription(
       `**<@${battle.challengerId}> vs <@${accepter.id}>**\n\n` +
       `${winnerTag} **${action}** and won the battle!${resultLine}`,

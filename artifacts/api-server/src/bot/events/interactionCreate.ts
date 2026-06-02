@@ -485,7 +485,7 @@ export const event = {
         const ticketCh = guild.channels.cache.get(chId) as any;
         const existing = updateTicket(chId, { claimedBy: btn.user.id });
         if (ticketCh) await ticketCh.setName(ticketCh.name.replace(/^ticket-/, "claimed-")).catch(() => null);
-        await btn.reply({ content: `✋ ${btn.user} **claimed** this ticket.` });
+        await btn.reply({ content: `${btn.user} **claimed** this ticket.` });
         return;
       }
 
@@ -508,7 +508,7 @@ export const event = {
         if (customId === "vm_claim") {
           const currentOwnerId = getVoicemasterOwner(voiceChannel.id);
           if (currentOwnerId === btn.user.id) {
-            await btn.reply({ content: "👑 you're already the owner of this channel.", ephemeral: true }); return;
+            await btn.reply({ content: "you're already the owner of this channel.", ephemeral: true }); return;
           }
           if (voiceChannel.members.has(currentOwnerId ?? "")) {
             await btn.reply({ content: "the owner is still in the channel — you can't claim it yet.", ephemeral: true }); return;
@@ -521,7 +521,7 @@ export const event = {
             });
             if (currentOwnerId) await voiceChannel.permissionOverwrites.delete(currentOwnerId).catch(() => null);
             await voiceChannel.setName(`${member?.displayName ?? btn.user.username}'s Channel`).catch(() => null);
-            await btn.reply({ content: `👑 you've claimed **${voiceChannel.name}**! All previous bans have been cleared.` });
+            await btn.reply({ content: `you've claimed **${voiceChannel.name}**! All previous bans have been cleared.` });
           } catch (err) {
             logger.warn({ err }, "vm_claim error");
             if (!btn.replied && !btn.deferred) await btn.reply({ content: "failed to claim. check my permissions.", ephemeral: true });
@@ -537,16 +537,16 @@ export const event = {
           switch (customId) {
             case "vm_lock":
               await voiceChannel.permissionOverwrites.edit(guild.roles.everyone, { Connect: false });
-              await btn.reply({ content: "🔒 channel **locked** — new joins are blocked.", ephemeral: true }); break;
+              await btn.reply({ content: "channel **locked** — new joins are blocked.", ephemeral: true }); break;
             case "vm_unlock":
               await voiceChannel.permissionOverwrites.edit(guild.roles.everyone, { Connect: null });
-              await btn.reply({ content: "🔓 channel **unlocked** — anyone can join.", ephemeral: true }); break;
+              await btn.reply({ content: "channel **unlocked** — anyone can join.", ephemeral: true }); break;
             case "vm_hide":
               await voiceChannel.permissionOverwrites.edit(guild.roles.everyone, { ViewChannel: false });
-              await btn.reply({ content: "👻 channel **hidden** — it won't appear in the list.", ephemeral: true }); break;
+              await btn.reply({ content: "channel **hidden** — it won't appear in the list.", ephemeral: true }); break;
             case "vm_show":
               await voiceChannel.permissionOverwrites.edit(guild.roles.everyone, { ViewChannel: null });
-              await btn.reply({ content: "👁️ channel **revealed** — it's visible again.", ephemeral: true }); break;
+              await btn.reply({ content: "channel **revealed** — it's visible again.", ephemeral: true }); break;
             case "vm_rename": {
               const modal = new ModalBuilder().setCustomId("vm_rename_modal").setTitle("Rename Your Channel");
               modal.addComponents(new ActionRowBuilder<TextInputBuilder>().addComponents(
@@ -566,7 +566,7 @@ export const event = {
               if (others.size === 0) { await btn.reply({ content: "no other members in your channel.", ephemeral: true }); return; }
               const options = others.map((m) => ({ label: m.displayName, value: m.id })).slice(0, 25);
               await btn.reply({
-                content: "✂️ **Kick from VC** — select a member to remove:",
+                content: "**Kick from VC** — select a member to remove:",
                 components: [new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
                   new StringSelectMenuBuilder().setCustomId("vm_kick_select").setPlaceholder("select a member to kick").addOptions(options),
                 )],
@@ -579,7 +579,7 @@ export const event = {
               if (others.size === 0) { await btn.reply({ content: "no other members in your channel to ban.", ephemeral: true }); return; }
               const options = others.map((m) => ({ label: m.displayName, value: m.id })).slice(0, 25);
               await btn.reply({
-                content: "⛔ **Ban from VC** — select a member to ban (they'll be kicked and can't rejoin):",
+                content: "**Ban from VC** — select a member to ban (they'll be kicked and can't rejoin):",
                 components: [new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
                   new StringSelectMenuBuilder().setCustomId("vm_ban_select").setPlaceholder("select a member to ban").addOptions(options),
                 )],
@@ -595,7 +595,7 @@ export const event = {
                 return { label: m?.displayName ?? `Unknown (${id.slice(0, 8)}…)`, value: id };
               }));
               await btn.reply({
-                content: "✅ **Unban from VC** — select a member to lift the ban:",
+                content: "**Unban from VC** — select a member to lift the ban:",
                 components: [new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
                   new StringSelectMenuBuilder().setCustomId("vm_unban_select").setPlaceholder("select a member to unban").addOptions(opts),
                 )],
@@ -637,7 +637,7 @@ export const event = {
           "couldn't create ticket — you may already have one open, be blacklisted, or the system isn't configured.",
         );
       } else {
-        await interaction.editReply(`✅ your ticket has been created: ${ch}`);
+        await interaction.editReply(`your ticket has been created: ${ch}`);
       }
       return;
     }
@@ -696,7 +696,7 @@ export const event = {
       if (!target) { await interaction.update({ content: "member no longer in channel.", components: [] }); return; }
       try {
         await target.voice.disconnect();
-        await interaction.update({ content: `✂️ **${target.displayName}** was removed from the channel.`, components: [] });
+        await interaction.update({ content: `**${target.displayName}** was removed from the channel.`, components: [] });
       } catch {
         await interaction.update({ content: "couldn't remove that member.", components: [] });
       }
@@ -720,7 +720,7 @@ export const event = {
         addVcBan(voiceChannel.id, targetId);
         if (target.voice.channelId === voiceChannel.id) await target.voice.disconnect().catch(() => null);
         await interaction.update({
-          content: `⛔ **${target.displayName}** has been banned from your voice channel.`,
+          content: `**${target.displayName}** has been banned from your voice channel.`,
           components: [],
         });
       } catch {
@@ -744,7 +744,7 @@ export const event = {
         await voiceChannel.permissionOverwrites.delete(targetId).catch(() => null);
         removeVcBan(voiceChannel.id, targetId);
         await interaction.update({
-          content: `✅ **${target?.displayName ?? targetId}** has been unbanned from your voice channel.`,
+          content: `**${target?.displayName ?? targetId}** has been unbanned from your voice channel.`,
           components: [],
         });
       } catch {

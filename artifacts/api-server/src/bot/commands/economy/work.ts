@@ -50,7 +50,7 @@ export const command: Command = {
       .setColor(0x2ecc71)
       .setTitle("Work Complete!")
       .setDescription(`You worked as a **${job.name}** and earned **${earned.toLocaleString()} coins**!`)
-      .addFields({ name: "New Balance", value: `💵 ${(eco.balance + earned).toLocaleString()} coins` })
+      .addFields({ name: "New Balance", value: `${(eco.balance + earned).toLocaleString()} coins` })
       .setTimestamp();
 
     await interaction.reply({ embeds: [embed] });

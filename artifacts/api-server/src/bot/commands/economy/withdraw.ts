@@ -43,9 +43,9 @@ export const command: Command = {
       .setColor(0x3498db)
       .setTitle("Withdrawal Successful")
       .addFields(
-        { name: "Withdrawn", value: `💵 ${amount.toLocaleString()} coins`, inline: true },
-        { name: "Wallet", value: `💵 ${(eco.balance + amount).toLocaleString()} coins`, inline: true },
-        { name: "Bank", value: `🏦 ${(eco.bank - amount).toLocaleString()} coins`, inline: true }
+        { name: "Withdrawn", value: `${amount.toLocaleString()} coins`, inline: true },
+        { name: "Wallet", value: `${(eco.balance + amount).toLocaleString()} coins`, inline: true },
+        { name: "Bank", value: `${(eco.bank - amount).toLocaleString()} coins`, inline: true }
       )
       .setTimestamp();
 

@@ -39,10 +39,10 @@ export const command: Command = {
 
     if (sub === "channel") {
       await channel.permissionOverwrites.edit(everyone, { SendMessages: false });
-      await interaction.reply({ content: `🔒 ${channel} has been locked.` });
+      await interaction.reply({ content: `${channel} has been locked.` });
     } else {
       await channel.permissionOverwrites.edit(everyone, { SendMessages: null });
-      await interaction.reply({ content: `🔓 ${channel} has been unlocked.` });
+      await interaction.reply({ content: `${channel} has been unlocked.` });
     }
   },
 };

@@ -15,7 +15,7 @@ export const command: Command = {
 
     const embed = new EmbedBuilder()
       .setColor(latency < 100 ? 0x2ecc71 : latency < 300 ? 0xf1c40f : 0xe74c3c)
-      .setTitle("🏓 Pong!")
+      .setTitle("Pong!")
       .addFields(
         { name: "Roundtrip", value: `${latency}ms`, inline: true },
         { name: "WebSocket", value: `${client.ws.ping}ms`, inline: true }

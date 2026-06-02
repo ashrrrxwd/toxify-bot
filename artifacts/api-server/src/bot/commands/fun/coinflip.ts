@@ -42,7 +42,7 @@ export const command: Command = {
 
     const embed = new EmbedBuilder()
       .setColor(won ? 0x2ecc71 : 0xe74c3c)
-      .setTitle(`${result === "heads" ? "🪙" : "🔄"} ${result.toUpperCase()}`)
+      .setTitle(result.toUpperCase())
       .setDescription(`You chose **${choice}** — you **${won ? "won" : "lost"}**!${moneyLine}`)
       .setTimestamp();
 
