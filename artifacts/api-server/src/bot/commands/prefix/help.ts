@@ -138,6 +138,7 @@ export function buildCategoryEmbed(category: Category, prefix: string, botName: 
         `\`${p}snipe\` — last deleted  •  \`${p}es\` — last edited  •  \`${p}cs\`/\`${p}ces\` — clear`,
         `\`${p}firstmessage [@user]\`  •  \`${p}poll <question> | opt1 | opt2…\``,
         `\`${p}embed <title | desc>\`  •  \`${p}role add|remove @user @role\``,
+        `\`${p}r <user> <role>\` — quick role toggle by name (e.g. \`${p}r test mod\`)`,
         `\`${p}steal <emoji> [name]\` — copy emoji to server  •  \`${p}rolecolor @role #hex\` — change role color`,
         `\`${p}calc <expression>\` — calculator  •  \`${p}urban <term>\` — Urban Dictionary`,
         `\`${p}remind <dur> <msg>\` — e.g. \`30m finish homework\`  •  \`${p}reminders\`  •  \`${p}delreminder <id>\``,

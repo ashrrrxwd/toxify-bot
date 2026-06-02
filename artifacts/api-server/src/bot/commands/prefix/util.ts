@@ -112,6 +112,77 @@ export async function handleRole(message: Message, args: string[]): Promise<void
   } catch { await reply(message, "failed to modify roles."); }
 }
 
+// Quick role toggle by fuzzy name: `,r <user> <role>` — no mentions required.
+export async function handleQuickRole(message: Message, args: string[]): Promise<void> {
+  if (!message.member?.permissions.has(PermissionFlagsBits.ManageRoles)) {
+    await reply(message, "you need **Manage Roles** permission."); return;
+  }
+  if (!message.guild) return;
+  if (args.length < 2) { await reply(message, "usage: `,r <user> <role>` — e.g. `,r test mod`"); return; }
+
+  // Resolve member: mention > id > fuzzy name
+  let target = message.mentions.members?.first() ?? null;
+  let roleArgs = args;
+  if (target) {
+    roleArgs = args.slice(1);
+  } else {
+    const userQuery = args[0].toLowerCase();
+    roleArgs = args.slice(1);
+    const byId = /^\d{17,20}$/.test(args[0]) ? await message.guild.members.fetch(args[0]).catch(() => null) : null;
+    if (byId) {
+      target = byId;
+    } else {
+      await message.guild.members.fetch().catch(() => null);
+      const matches = message.guild.members.cache.filter(
+        (m) => m.user.username.toLowerCase().includes(userQuery) || m.displayName.toLowerCase().includes(userQuery),
+      );
+      if (matches.size === 0) { await reply(message, `no member found matching **${args[0]}**.`); return; }
+      const exact = matches.find((m) => m.user.username.toLowerCase() === userQuery || m.displayName.toLowerCase() === userQuery);
+      if (matches.size > 1 && !exact) {
+        const list = matches.first(5).map((m) => `\`${m.user.tag}\``).join(", ");
+        await reply(message, `multiple members match **${args[0]}**: ${list}${matches.size > 5 ? ", …" : ""}. be more specific.`); return;
+      }
+      target = exact ?? matches.first()!;
+    }
+  }
+  if (!target) { await reply(message, "couldn't resolve that member."); return; }
+
+  // Resolve role: mention > id > fuzzy name (joined remaining args)
+  let role = message.mentions.roles.first() ?? null;
+  if (!role) {
+    const roleQuery = roleArgs.join(" ").toLowerCase().trim();
+    if (!roleQuery) { await reply(message, "specify a role: `,r <user> <role>`"); return; }
+    const idMatch = roleQuery.match(/^\d{17,20}$/);
+    const byId = idMatch ? message.guild.roles.cache.get(roleQuery) : null;
+    if (byId) {
+      role = byId;
+    } else {
+      const matches = message.guild.roles.cache.filter(
+        (r) => r.id !== message.guild!.id && r.name.toLowerCase().includes(roleQuery),
+      );
+      if (matches.size === 0) { await reply(message, `no role found matching **${roleArgs.join(" ")}**.`); return; }
+      const exact = matches.find((r) => r.name.toLowerCase() === roleQuery);
+      if (matches.size > 1 && !exact) {
+        const list = matches.first(5).map((r) => `\`${r.name}\``).join(", ");
+        await reply(message, `multiple roles match **${roleArgs.join(" ")}**: ${list}${matches.size > 5 ? ", …" : ""}. be more specific.`); return;
+      }
+      role = exact ?? matches.first()!;
+    }
+  }
+  if (!role) { await reply(message, "couldn't resolve that role."); return; }
+  if (!role.editable) { await reply(message, `i can't manage **${role.name}** — it's above my highest role.`); return; }
+
+  try {
+    if (target.roles.cache.has(role.id)) {
+      await target.roles.remove(role);
+      await reply(message, `➖ removed **${role.name}** from ${target.user.tag}.`);
+    } else {
+      await target.roles.add(role);
+      await reply(message, `➕ added **${role.name}** to ${target.user.tag}.`);
+    }
+  } catch { await reply(message, "failed to modify roles — check my permissions and role position."); }
+}
+
 export async function handleSetup(message: Message, args: string[]): Promise<void> {
   if (!message.member?.permissions.has(PermissionFlagsBits.ManageGuild)) {
     await reply(message, "you need **Manage Server** permission."); return;
