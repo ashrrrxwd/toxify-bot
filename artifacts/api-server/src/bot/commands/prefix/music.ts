@@ -2,14 +2,8 @@ import { Message, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, Gu
 import { joinVoiceChannel, VoiceConnectionStatus, entersState } from "@discordjs/voice";
 import { getQueue, createGuildQueue, deleteQueue } from "../../music/queue.js";
 import { playNext, attachPlayerEvents } from "../../music/player.js";
+import { getMetadata } from "../../music/ytdlp.js";
 import { logger } from "../../../lib/logger.js";
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-let ytdlMod: any = null;
-async function getYtdl(): Promise<typeof import("@distube/ytdl-core")> {
-  if (!ytdlMod) ytdlMod = await import("@distube/ytdl-core");
-  return ytdlMod.default ?? ytdlMod;
-}
 
 // youtube-sr: the search API lives on the named `YouTube` export, not on `default`
 let ytSearch: { search: (q: string, opts: object) => Promise<any[]>; getPlaylist: (url: string, opts: object) => Promise<any> } | null = null;
@@ -55,7 +49,6 @@ export async function handlePlay(message: Message, args: string[]): Promise<void
   const thinking = await message.reply("searching…").catch(() => null);
 
   try {
-    const lib = await getYtdl();
     const YouTube = await getYT();
 
     const isUrl = /^https?:\/\//i.test(query);
@@ -94,12 +87,12 @@ export async function handlePlay(message: Message, args: string[]): Promise<void
     let durationSec: number;
     let thumbnail: string | null;
 
-    if (isUrl && (lib as any).validateURL(query)) {
-      const info = await lib.getInfo(query);
-      videoUrl = `https://www.youtube.com/watch?v=${info.videoDetails.videoId}`;
-      title = info.videoDetails.title;
-      durationSec = parseInt(info.videoDetails.lengthSeconds) || 0;
-      thumbnail = info.videoDetails.thumbnails?.[0]?.url ?? null;
+    if (isUrl) {
+      const meta = await getMetadata(query);
+      videoUrl = meta.url;
+      title = meta.title;
+      durationSec = meta.durationSec;
+      thumbnail = meta.thumbnail;
     } else {
       const results = await YouTube.search(query, { limit: 1, type: "video" });
       if (!results?.length) throw new Error("No results");

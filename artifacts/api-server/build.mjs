@@ -106,8 +106,6 @@ async function buildAll() {
       "opusscript",
       "@discordjs/opus",
       "prism-media",
-      // ytdl-core — external to avoid ESM/CJS bundling issues
-      "@distube/ytdl-core",
       "youtube-sr",
       "playwright",
       "puppeteer",

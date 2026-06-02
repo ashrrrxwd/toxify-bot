@@ -181,6 +181,7 @@ Case drop schedule on level-up: every 5 levels → common; every 10 → +rare; e
 - All state (economy, XP, message/voice stats, settings, tickets, etc.) **persists across restarts** via a Postgres `bot_state` snapshot (`src/bot/persistence.ts`): saved every 15s, flushed on SIGTERM/SIGINT, restored on startup. In-progress voice sessions (`activeVoice`) are persisted and reconciled against live voice presence on `ready`, so voice time keeps accruing across restarts
 - Vanity role requires **Presence Intent** enabled in Discord Dev Portal
 - VoiceMaster requires **Manage Channels** and **Move Members** bot permissions
+- **Music streaming uses the system `yt-dlp` binary + ffmpeg** (not ytdl-core, which gets YouTube's "Sign in to confirm you're not a bot" block on datacenter IPs). Replit: `installSystemDependencies(["yt-dlp"])`; Railway: installed via `nixpacks.toml`. Optional `YT_DLP_COOKIES` (cookies.txt path) and `YT_DLP_PATH` env overrides. Search still uses youtube-sr
 - Stats track messages for last 14 days only; voice sessions also 14d window
 - XP cooldown is 60s per user per guild to prevent spam farming
 
