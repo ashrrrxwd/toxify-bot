@@ -67,6 +67,29 @@ export interface GuildSettings {
   ticketLogChannelId?: string;
   ticketPanelMessageId?: string;
   ticketPanelChannelId?: string;
+  ticketConfig?: TicketConfig;
+}
+
+export interface TicketConfig {
+  staffRoleId?: string;
+  embedColor?: number;
+  buttonLabel?: string;
+  panelDescription?: string;
+  blacklist?: string[];
+  maxPerUser?: number;
+  topics?: string[];
+}
+
+export interface Ticket {
+  id: string;
+  channelId: string;
+  guildId: string;
+  userId: string;
+  topic?: string;
+  subject?: string;
+  createdAt: Date;
+  closed: boolean;
+  claimedBy?: string;
 }
 
 export interface EditedMessage {
@@ -94,16 +117,6 @@ export interface ReactionRolePanel {
   guildId: string;
   title: string;
   roles: { emoji: string; roleId: string; label?: string }[];
-}
-
-export interface Ticket {
-  id: string;
-  channelId: string;
-  guildId: string;
-  userId: string;
-  createdAt: Date;
-  closed: boolean;
-  claimedBy?: string;
 }
 
 export interface EconomyUser {

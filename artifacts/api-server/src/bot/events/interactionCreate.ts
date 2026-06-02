@@ -14,7 +14,9 @@ import {
   getGuildSettings, updateTicket,
 } from "../store.js";
 import { handleTTTButton } from "../commands/prefix/tictactoe.js";
-import { openTicket, closeTicket } from "../commands/prefix/ticket.js";
+import {
+  openTicket, closeTicket, ticketOpenModal, topicSelectRow, handleTranscriptButton,
+} from "../commands/prefix/ticket.js";
 import { handleReactRoleButton } from "../commands/prefix/reactroles.js";
 import {
   statsRow, buildMessagesEmbed, buildVoiceEmbed, buildLBEmbed, buildOverviewEmbed, fmtVoice,
@@ -448,12 +450,16 @@ export const event = {
       // Ticket buttons
       if (customId === "ticket_open") {
         const guild = interaction.guild;
-        if (!guild) return;
-        const ch = await openTicket(guild.id, guild, btn.user.id, btn.user.username);
-        if (!ch) {
-          await btn.reply({ content: "you already have an open ticket or the ticket system isn't configured.", ephemeral: true });
+        if (!guild) { await btn.reply({ content: "guild not found.", ephemeral: true }); return; }
+        const topics = getGuildSettings(guild.id).ticketConfig?.topics ?? [];
+        if (topics.length > 0) {
+          await btn.reply({
+            content: "**What's your ticket about?** Select a topic to continue.",
+            components: [topicSelectRow(topics)],
+            ephemeral: true,
+          });
         } else {
-          await btn.reply({ content: `your ticket has been created: ${ch}`, ephemeral: true });
+          await btn.showModal(ticketOpenModal());
         }
         return;
       }
@@ -471,8 +477,19 @@ export const event = {
 
       if (customId.startsWith("ticket_claim_")) {
         const chId = customId.replace("ticket_claim_", "");
-        updateTicket(chId, { claimedBy: btn.user.id });
-        await btn.reply({ content: `${btn.user} claimed this ticket.` });
+        const { TextChannel } = await import("discord.js");
+        const guild = interaction.guild;
+        if (!guild) return;
+        const ticketCh = guild.channels.cache.get(chId) as any;
+        const existing = updateTicket(chId, { claimedBy: btn.user.id });
+        if (ticketCh) await ticketCh.setName(ticketCh.name.replace(/^ticket-/, "claimed-")).catch(() => null);
+        await btn.reply({ content: `✋ ${btn.user} **claimed** this ticket.` });
+        return;
+      }
+
+      if (customId.startsWith("ticket_transcript_")) {
+        const chId = customId.replace("ticket_transcript_", "");
+        await handleTranscriptButton(btn, chId);
         return;
       }
 
@@ -526,6 +543,36 @@ export const event = {
         }
         return;
       }
+    }
+
+    // ── Ticket: topic select menu ──────────────────────────────────────────
+    if (interaction.isStringSelectMenu() && interaction.customId === "ticket_topic") {
+      const topic = interaction.values[0];
+      await interaction.showModal(ticketOpenModal(topic));
+      return;
+    }
+
+    // ── Ticket: modal submit ───────────────────────────────────────────────
+    if (interaction.isModalSubmit() &&
+        (interaction.customId === "ticket_modal" || interaction.customId.startsWith("ticket_modal_"))) {
+      const subject = interaction.fields.getTextInputValue("ticket_subject");
+      let topic: string | undefined;
+      if (interaction.customId.startsWith("ticket_modal_")) {
+        const encoded = interaction.customId.replace("ticket_modal_", "");
+        try { topic = Buffer.from(encoded, "base64").toString("utf-8"); } catch { topic = undefined; }
+      }
+      const guild = interaction.guild;
+      if (!guild) { await interaction.reply({ content: "guild not found.", ephemeral: true }); return; }
+      await interaction.deferReply({ ephemeral: true });
+      const ch = await openTicket(guild.id, guild, interaction.user.id, interaction.user.username, subject, topic);
+      if (!ch) {
+        await interaction.editReply(
+          "couldn't create ticket — you may already have one open, be blacklisted, or the system isn't configured.",
+        );
+      } else {
+        await interaction.editReply(`✅ your ticket has been created: ${ch}`);
+      }
+      return;
     }
 
     // ── Modal submissions ──────────────────────────────────────────────────
