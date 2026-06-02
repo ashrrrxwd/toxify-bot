@@ -34,6 +34,7 @@ export interface GuildSettings {
   vanityRoleId?: string;
   voicemasterChannelId?: string;
   voicemasterCategoryId?: string;
+  voicemasterInterfaceChannelId?: string;
   levelUpChannelId?: string;
 }
 

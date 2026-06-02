@@ -7,6 +7,7 @@ import { handleRank, handleXPLeaderboard } from "../commands/prefix/level.js";
 import { handleUserStats, handleServerStats } from "../commands/prefix/stats.js";
 import { handleGiveawayStart, handleGiveawayEnd, handleGiveawayReroll, handleGiveawayList } from "../commands/prefix/giveaway.js";
 import { handleUserInfo, handleServerInfo, handleAvatar, handlePing, handleSnipe, handleRole, handleSetup, handleEmbed } from "../commands/prefix/util.js";
+import { handleVoicemaster } from "../commands/prefix/voicemaster.js";
 import { logger } from "../../lib/logger.js";
 
 export const event = {
@@ -115,6 +116,7 @@ export const event = {
         case "role":   await handleRole(message, args); break;
         case "setup":  await handleSetup(message, args); break;
         case "embed":  await handleEmbed(message, args); break;
+        case "voicemaster": case "vm": await handleVoicemaster(message, args); break;
 
         // Help
         case "help": case "h": case "cmds": case "commands": {
@@ -132,13 +134,16 @@ export const event = {
               { name: "📊 Stats", value: `\`${p}stats [@user]\` / \`${p}su [@user]\` — image stats card\n\`${p}sstats\` — server overview` },
               { name: "🔧 Utility", value: `\`${p}userinfo [@user]\` \`${p}serverinfo\` \`${p}avatar [@user]\`\n\`${p}ping\` \`${p}snipe\` \`${p}embed <text>\` \`${p}role add/remove @u @r\`` },
               {
+                name: "🎤 VoiceMaster  *(Manage Server)*",
+                value: `\`${p}voicemaster setup\` — auto-creates a category, join-to-create voice channel, and a control panel with buttons (lock, hide, rename, limit, kick)`,
+              },
+              {
                 name: "⚙️ Setup  *(Manage Server)*",
                 value: [
                   `\`${p}setup welcome #ch [msg]\` — welcome message`,
                   `\`${p}setup goodbye #ch [msg]\` — goodbye message`,
                   `\`${p}setup autorole @role\` — auto-assign role on join`,
                   `\`${p}setup modlog #ch\` — mod log channel`,
-                  `\`${p}setup voicemaster #ch\` — 🎤 join-to-create voice`,
                   `\`${p}setup vanity <code> @role\` — vanity status role`,
                   `\`${p}setup levelup #ch\` — level-up announcements`,
                   `\`${p}setup prefix <char>\` — change prefix`,
