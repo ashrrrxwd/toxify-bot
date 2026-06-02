@@ -1,6 +1,6 @@
 import { Events, Message, EmbedBuilder, TextChannel } from "discord.js";
 import { buildLandingEmbed, helpSelectMenu } from "../commands/prefix/help.js";
-import { getGuildSettings, addXP, isOnXPCooldown, setXPCooldown, logMessage, getCustomCommand } from "../store.js";
+import { getGuildSettings, setGuildSettings, addXP, isOnXPCooldown, setXPCooldown, logMessage, getCustomCommand } from "../store.js";
 import { handleBan, handleKick, handleMute, handleUnmute, handleWarn, handleWarnings, handlePurge, handleUnban, handleSlowmode, handleLock, handleUnlock, handleSoftban, handleTempban, handleNick, handleDehoist } from "../commands/prefix/mod.js";
 import { handleBalance, handleDaily, handleWork, handleDeposit, handleWithdraw, handleRob, handleLeaderboard, handleGive, handleShop, handleBuy, handleInventory, handleBlackjack } from "../commands/prefix/eco.js";
 import { handleCoinflip, handleSlots, handle8ball, handleRPS, handlePP, handleIQ, handleGay, handleShip, handleRate, handleMock, handleReverse, handleUWU, handleClap, handleJoke, handleFact, handleWYR, handleTruth, handleDare } from "../commands/prefix/fun.js";
@@ -152,6 +152,26 @@ export const event = {
         case "snipe": case "s":   await handleSnipe(message); break;
         case "role":              await handleRole(message, args); break;
         case "setup":             await handleSetup(message, args); break;
+
+        // Autorole shorthand
+        case "autorole": {
+          if (!message.guildId) break;
+          if (!message.member?.permissions.has("ManageGuild")) {
+            await message.reply("you need **Manage Server** permission.").catch(() => null); break;
+          }
+          if (args[0]?.toLowerCase() === "disable") {
+            setGuildSettings(message.guildId, { autoRoleId: undefined });
+            await message.reply({ embeds: [new EmbedBuilder().setColor(0x27ae60).setDescription("autorole disabled.")] }).catch(() => null);
+            break;
+          }
+          const role = message.mentions.roles.first();
+          if (!role) {
+            await message.reply("usage: `,autorole @role` or `,autorole disable`").catch(() => null); break;
+          }
+          setGuildSettings(message.guildId, { autoRoleId: role.id });
+          await message.reply({ embeds: [new EmbedBuilder().setColor(0x27ae60).setDescription(`autorole set to ${role}  —  new members will automatically receive this role.`)] }).catch(() => null);
+          break;
+        }
         case "embed":             await handleEmbed(message, args); break;
         case "roleinfo":          await handleRoleInfo(message, args); break;
         case "botinfo": case "bi": await handleBotInfo(message); break;

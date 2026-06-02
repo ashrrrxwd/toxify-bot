@@ -129,6 +129,7 @@ export function buildCategoryEmbed(category: Category, prefix: string, botName: 
         `\`${p}setup prefix <char>\` — change the bot prefix`,
         `\`${p}setup voicemaster #ch\` — join-to-create voice channel`,
         `\`${p}setup view\` — show current config`,
+        `\`${p}autorole @role\` — auto-give role on join  •  \`${p}autorole disable\` — remove`,
         `\`${p}cc create|delete|list\` — custom text commands with \`{user}\` \`{server}\` placeholders`,
         `\`${p}voicemaster setup\` — enable VoiceMaster with control panel`,
       ],
