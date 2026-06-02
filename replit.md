@@ -115,6 +115,29 @@ A feature-rich Discord bot similar to Greed/greed.best with moderation, economy,
 | `levelup #ch` | Level-up announcement channel |
 | `view` | Show current config |
 
+### Hunt & Animals (OwO-style)
+| Command | Aliases | Description |
+|---|---|---|
+| `,hunt` | `,h!` | Hunt for animals (30s cooldown) — 20 animals across 5 rarities |
+| `,zoo [@user]` | — | View your animal collection grouped by rarity |
+| `,sell animals` | — | Sell all animals for coins |
+| `,sell <name>` | — | Sell one animal type |
+
+### Battle
+| Command | Aliases | Description |
+|---|---|---|
+| `,battle @user [bet]` | `,fight` | Challenge a user to a battle (optional coin bet) |
+| `,accept` | `,a` | Accept a pending battle challenge |
+| `,deny` | `,decline` | Decline a battle challenge |
+
+### Cases & Crates
+| Command | Description |
+|---|---|
+| `,cases [@user]` | View your cases (also `,crates`) |
+| `,open <type>` | Open a case — types: `common`, `rare`, `epic`, `legendary` |
+
+Case drop schedule on level-up: every 5 levels → common; every 10 → +rare; every 25 → +epic; every 50 → +legendary. Cases also sold in `,shop`.
+
 ### Music
 | Command | Aliases | Description |
 |---|---|---|

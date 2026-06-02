@@ -10,6 +10,7 @@ export const CATEGORIES = [
   { value: "leveling",   label: "Leveling & Stats", emoji: "⭐", description: "rank, xp leaderboard, stats card…"   },
   { value: "giveaway",   label: "Giveaway",         emoji: "🎁", description: "start, end, reroll, list…"           },
   { value: "utility",    label: "Utility",          emoji: "🔧", description: "userinfo, avatar, ping, snipe, poll…" },
+  { value: "hunting",    label: "Hunt & Battle",    emoji: "⚔️", description: "hunt animals, zoo, sell, battle…"       },
   { value: "setup",      label: "Setup & Custom",   emoji: "⚙️", description: "welcome, autorole, prefix, voicemaster…" },
   { value: "music",      label: "Music",            emoji: "🎵", description: "play, skip, queue, loop, volume…"        },
 ] as const;
@@ -67,6 +68,19 @@ export function buildCategoryEmbed(category: Category, prefix: string, botName: 
         `\`${p}deposit <amt|all>\`  •  \`${p}withdraw <amt|all>\``,
         `\`${p}rob @user\`  •  \`${p}give @user <amt>\``,
         `\`${p}leaderboard\`  •  \`${p}shop\`  •  \`${p}buy <item>\`  •  \`${p}inventory\``,
+        `\`${p}cases\` — view your cases  •  \`${p}open <type>\` — open a case`,
+        `Cases drop every 5 levels (milestone levels give rarer ones) and can be bought in \`${p}shop\`.`,
+      ],
+    },
+    hunting: {
+      name: "⚔️ Hunt & Battle",
+      lines: [
+        `\`${p}hunt\` — hunt for animals (30s cooldown)  •  20 different animals across 5 rarities`,
+        `\`${p}zoo [@user]\` — view your animal collection`,
+        `\`${p}sell animals\` — sell all animals for coins  •  \`${p}sell <name>\` — sell one type`,
+        `\`${p}battle @user [bet]\` — challenge someone to a PvP battle (optional coin bet)`,
+        `\`${p}accept\` — accept a pending battle  •  \`${p}deny\` — decline`,
+        `Battle outcome is level-weighted (higher level = slight edge). Winner takes the bet!`,
       ],
     },
     games: {

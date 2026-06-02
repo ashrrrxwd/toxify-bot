@@ -350,6 +350,269 @@ export function listCustomCommands(guildId: string): string[] {
   return [...(customCommands.get(guildId)?.keys() ?? [])];
 }
 
+// ── Animals ───────────────────────────────────────────────────────────────
+
+export type AnimalRarity = "common" | "uncommon" | "rare" | "epic" | "legendary";
+
+export interface Animal {
+  id: string;
+  name: string;
+  emoji: string;
+  rarity: AnimalRarity;
+  value: number;
+}
+
+export const ANIMALS: Animal[] = [
+  { id: "rat",      name: "Rat",      emoji: "🐀", rarity: "common",    value: 15  },
+  { id: "snail",    name: "Snail",    emoji: "🐌", rarity: "common",    value: 20  },
+  { id: "fish",     name: "Fish",     emoji: "🐟", rarity: "common",    value: 22  },
+  { id: "spider",   name: "Spider",   emoji: "🕷️",  rarity: "common",    value: 18  },
+  { id: "bunny",    name: "Bunny",    emoji: "🐇", rarity: "uncommon",  value: 60  },
+  { id: "hamster",  name: "Hamster",  emoji: "🐹", rarity: "uncommon",  value: 65  },
+  { id: "chicken",  name: "Chicken",  emoji: "🐓", rarity: "uncommon",  value: 70  },
+  { id: "lizard",   name: "Lizard",   emoji: "🦎", rarity: "uncommon",  value: 75  },
+  { id: "duck",     name: "Duck",     emoji: "🦆", rarity: "rare",      value: 150 },
+  { id: "turtle",   name: "Turtle",   emoji: "🐢", rarity: "rare",      value: 165 },
+  { id: "hedgehog", name: "Hedgehog", emoji: "🦔", rarity: "rare",      value: 180 },
+  { id: "owl",      name: "Owl",      emoji: "🦉", rarity: "rare",      value: 200 },
+  { id: "fox",      name: "Fox",      emoji: "🦊", rarity: "epic",      value: 450 },
+  { id: "deer",     name: "Deer",     emoji: "🦌", rarity: "epic",      value: 480 },
+  { id: "raccoon",  name: "Raccoon",  emoji: "🦝", rarity: "epic",      value: 510 },
+  { id: "wolf",     name: "Wolf",     emoji: "🐺", rarity: "epic",      value: 550 },
+  { id: "dragon",   name: "Dragon",   emoji: "🐉", rarity: "legendary", value: 1800 },
+  { id: "lion",     name: "Lion",     emoji: "🦁", rarity: "legendary", value: 2000 },
+  { id: "tiger",    name: "Tiger",    emoji: "🐯", rarity: "legendary", value: 2200 },
+  { id: "unicorn",  name: "Unicorn",  emoji: "🦄", rarity: "legendary", value: 2500 },
+];
+
+const RARITY_WEIGHTS: Record<AnimalRarity, number> = {
+  common: 50, uncommon: 25, rare: 14, epic: 8, legendary: 3,
+};
+
+export function rollAnimal(allowedRarities?: AnimalRarity[]): Animal {
+  const pool = ANIMALS.filter((a) => !allowedRarities || allowedRarities.includes(a.rarity));
+  const totalWeight = pool.reduce((s, a) => s + RARITY_WEIGHTS[a.rarity], 0);
+  let roll = Math.random() * totalWeight;
+  for (const a of pool) {
+    roll -= RARITY_WEIGHTS[a.rarity];
+    if (roll <= 0) return a;
+  }
+  return pool[pool.length - 1];
+}
+
+export function getAnimalById(id: string): Animal | undefined {
+  return ANIMALS.find((a) => a.id === id);
+}
+
+const huntCooldowns = new Map<string, number>();
+
+export function isOnHuntCooldown(userId: string, guildId: string): boolean {
+  return Date.now() - (huntCooldowns.get(`${guildId}:${userId}`) ?? 0) < 30_000;
+}
+
+export function getHuntCooldownMs(userId: string, guildId: string): number {
+  const last = huntCooldowns.get(`${guildId}:${userId}`) ?? 0;
+  return Math.max(0, 30_000 - (Date.now() - last));
+}
+
+export function setHuntCooldown(userId: string, guildId: string): void {
+  huntCooldowns.set(`${guildId}:${userId}`, Date.now());
+}
+
+export function addAnimal(userId: string, guildId: string, animalId: string): void {
+  const inv = getInventory(userId, guildId);
+  const key = `animal:${animalId}`;
+  inv.set(key, (inv.get(key) ?? 0) + 1);
+}
+
+export function getAnimals(userId: string, guildId: string): Map<string, { animal: Animal; count: number }> {
+  const inv = getInventory(userId, guildId);
+  const result = new Map<string, { animal: Animal; count: number }>();
+  inv.forEach((count, key) => {
+    if (!key.startsWith("animal:")) return;
+    const id = key.slice(7);
+    const animal = getAnimalById(id);
+    if (animal) result.set(id, { animal, count });
+  });
+  return result;
+}
+
+export function removeAnimals(userId: string, guildId: string, animalId?: string): number {
+  const inv = getInventory(userId, guildId);
+  let coinsEarned = 0;
+  if (animalId) {
+    const key = `animal:${animalId}`;
+    const count = inv.get(key) ?? 0;
+    const animal = getAnimalById(animalId);
+    if (count > 0 && animal) {
+      coinsEarned = animal.value * count;
+      inv.delete(key);
+    }
+  } else {
+    inv.forEach((count, key) => {
+      if (!key.startsWith("animal:")) return;
+      const animal = getAnimalById(key.slice(7));
+      if (animal) coinsEarned += animal.value * count;
+    });
+    [...inv.keys()].filter((k) => k.startsWith("animal:")).forEach((k) => inv.delete(k));
+  }
+  return coinsEarned;
+}
+
+// ── Cases ─────────────────────────────────────────────────────────────────
+
+export interface CaseReward {
+  type: "coins" | "animal";
+  minCoins?: number;
+  maxCoins?: number;
+  animalRarities?: AnimalRarity[];
+  weight: number;
+}
+
+export interface CaseType {
+  id: string;
+  name: string;
+  emoji: string;
+  shopPrice: number | null;
+  color: number;
+  rewards: CaseReward[];
+}
+
+export const CASE_TYPES: CaseType[] = [
+  {
+    id: "common_case", name: "Common Case", emoji: "📦", shopPrice: 250, color: 0x95a5a6,
+    rewards: [
+      { type: "coins",  minCoins: 100,  maxCoins: 500,  weight: 40 },
+      { type: "animal", animalRarities: ["common"],    weight: 38 },
+      { type: "animal", animalRarities: ["uncommon"],  weight: 18 },
+      { type: "animal", animalRarities: ["rare"],      weight: 4  },
+    ],
+  },
+  {
+    id: "rare_case", name: "Rare Case", emoji: "🎁", shopPrice: 1000, color: 0x3498db,
+    rewards: [
+      { type: "coins",  minCoins: 500,   maxCoins: 2500, weight: 30 },
+      { type: "animal", animalRarities: ["uncommon"],   weight: 33 },
+      { type: "animal", animalRarities: ["rare"],       weight: 25 },
+      { type: "animal", animalRarities: ["epic"],       weight: 12 },
+    ],
+  },
+  {
+    id: "epic_case", name: "Epic Case", emoji: "🔮", shopPrice: 3500, color: 0x9b59b6,
+    rewards: [
+      { type: "coins",  minCoins: 1500,  maxCoins: 8000, weight: 22 },
+      { type: "animal", animalRarities: ["rare"],        weight: 33 },
+      { type: "animal", animalRarities: ["epic"],        weight: 30 },
+      { type: "animal", animalRarities: ["legendary"],   weight: 15 },
+    ],
+  },
+  {
+    id: "legendary_case", name: "Legendary Case", emoji: "🌟", shopPrice: null, color: 0xf1c40f,
+    rewards: [
+      { type: "coins",  minCoins: 5000,  maxCoins: 20000, weight: 20 },
+      { type: "coins",  minCoins: 15000, maxCoins: 50000, weight: 8  },
+      { type: "animal", animalRarities: ["epic"],         weight: 30 },
+      { type: "animal", animalRarities: ["legendary"],    weight: 42 },
+    ],
+  },
+];
+
+export function getCaseTypeById(id: string): CaseType | undefined {
+  return CASE_TYPES.find((c) => c.id === id);
+}
+
+export function rollCaseReward(caseType: CaseType): { type: "coins"; amount: number } | { type: "animal"; animal: Animal } {
+  const total = caseType.rewards.reduce((s, r) => s + r.weight, 0);
+  let roll = Math.random() * total;
+  for (const r of caseType.rewards) {
+    roll -= r.weight;
+    if (roll <= 0) {
+      if (r.type === "coins") {
+        const min = r.minCoins ?? 0;
+        const max = r.maxCoins ?? min;
+        return { type: "coins", amount: Math.floor(Math.random() * (max - min + 1)) + min };
+      } else {
+        return { type: "animal", animal: rollAnimal(r.animalRarities) };
+      }
+    }
+  }
+  return { type: "coins", amount: 100 };
+}
+
+export function addCase(userId: string, guildId: string, caseId: string, qty = 1): void {
+  const inv = getInventory(userId, guildId);
+  const key = `case:${caseId}`;
+  inv.set(key, (inv.get(key) ?? 0) + qty);
+}
+
+export function getCasesInv(userId: string, guildId: string): Map<string, { caseType: CaseType; count: number }> {
+  const inv = getInventory(userId, guildId);
+  const result = new Map<string, { caseType: CaseType; count: number }>();
+  inv.forEach((count, key) => {
+    if (!key.startsWith("case:")) return;
+    const id = key.slice(5);
+    const ct = getCaseTypeById(id);
+    if (ct) result.set(id, { caseType: ct, count });
+  });
+  return result;
+}
+
+export function removeCase(userId: string, guildId: string, caseId: string): boolean {
+  const inv = getInventory(userId, guildId);
+  const key = `case:${caseId}`;
+  const count = inv.get(key) ?? 0;
+  if (count <= 0) return false;
+  if (count === 1) inv.delete(key);
+  else inv.set(key, count - 1);
+  return true;
+}
+
+export function getLevelUpCaseRewards(level: number): { caseId: string; qty: number }[] {
+  if (level % 5 !== 0) return [];
+  const rewards: { caseId: string; qty: number }[] = [];
+  rewards.push({ caseId: "common_case", qty: 1 });
+  if (level % 10 === 0) rewards.push({ caseId: "rare_case", qty: 1 });
+  if (level % 25 === 0) rewards.push({ caseId: "epic_case", qty: 1 });
+  if (level % 50 === 0) rewards.push({ caseId: "legendary_case", qty: 1 });
+  return rewards;
+}
+
+// ── Battles ───────────────────────────────────────────────────────────────
+
+export interface PendingBattle {
+  challengerId: string;
+  targetId: string;
+  guildId: string;
+  bet: number;
+  expiresAt: number;
+}
+
+const pendingBattles = new Map<string, PendingBattle>(); // key: `${guildId}:${challengerId}`
+
+export function setPendingBattle(battle: PendingBattle): void {
+  pendingBattles.set(`${battle.guildId}:${battle.challengerId}`, battle);
+}
+
+export function getPendingBattle(guildId: string, challengerId: string): PendingBattle | undefined {
+  const b = pendingBattles.get(`${guildId}:${challengerId}`);
+  if (b && b.expiresAt < Date.now()) { pendingBattles.delete(`${guildId}:${challengerId}`); return undefined; }
+  return b;
+}
+
+export function findBattleByTarget(guildId: string, targetId: string): PendingBattle | undefined {
+  for (const [, b] of pendingBattles) {
+    if (b.guildId === guildId && b.targetId === targetId) {
+      if (b.expiresAt < Date.now()) { pendingBattles.delete(`${b.guildId}:${b.challengerId}`); return undefined; }
+      return b;
+    }
+  }
+  return undefined;
+}
+
+export function deletePendingBattle(guildId: string, challengerId: string): void {
+  pendingBattles.delete(`${guildId}:${challengerId}`);
+}
+
 // ── Shop & Inventory ────────────────────────────────────────────────────────
 
 export interface ShopItem {
@@ -361,12 +624,15 @@ export interface ShopItem {
 }
 
 export const SHOP_ITEMS: ShopItem[] = [
-  { id: "fishing_rod", name: "Fishing Rod", emoji: "🎣", price: 500, description: "Use `,fish` to catch coins" },
-  { id: "shovel", name: "Shovel", emoji: "⛏️", price: 800, description: "Use `,dig` to find treasure" },
-  { id: "laptop", name: "Laptop", emoji: "💻", price: 2000, description: "Boosts `,work` earnings by 50%" },
-  { id: "shield", name: "Shield", emoji: "🛡️", price: 1500, description: "Protects you from `,rob` attempts" },
-  { id: "lucky_coin", name: "Lucky Coin", emoji: "🍀", price: 3000, description: "Boosts `,coinflip` win rate to 55%" },
-  { id: "vip_pass", name: "VIP Pass", emoji: "⭐", price: 10000, description: "Exclusive flex item" },
+  { id: "fishing_rod", name: "Fishing Rod", emoji: "🎣",  price: 500,   description: "Use `,fish` to catch coins" },
+  { id: "shovel",      name: "Shovel",      emoji: "⛏️",  price: 800,   description: "Use `,dig` to find treasure" },
+  { id: "laptop",      name: "Laptop",      emoji: "💻",  price: 2000,  description: "Boosts `,work` earnings by 50%" },
+  { id: "shield",      name: "Shield",      emoji: "🛡️",  price: 1500,  description: "Protects you from `,rob` attempts" },
+  { id: "lucky_coin",  name: "Lucky Coin",  emoji: "🍀",  price: 3000,  description: "Boosts `,coinflip` win rate & hunt drops" },
+  { id: "vip_pass",    name: "VIP Pass",    emoji: "⭐",  price: 10000, description: "Exclusive flex item" },
+  { id: "common_case", name: "Common Case", emoji: "📦",  price: 250,   description: "Open for a random animal or coins" },
+  { id: "rare_case",   name: "Rare Case",   emoji: "🎁",  price: 1000,  description: "Better rewards inside" },
+  { id: "epic_case",   name: "Epic Case",   emoji: "🔮",  price: 3500,  description: "High-tier animals and coins" },
 ];
 
 const inventories = new Map<string, Map<string, number>>();

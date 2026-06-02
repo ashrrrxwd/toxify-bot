@@ -184,7 +184,7 @@ export async function handleGive(message: Message, args: string[]): Promise<void
 
 // ── Shop ──────────────────────────────────────────────────────────────────
 
-import { SHOP_ITEMS, getInventory, addInventoryItem, createBJGame } from "../../store.js";
+import { SHOP_ITEMS, getInventory, addInventoryItem, addCase, getCaseTypeById, createBJGame } from "../../store.js";
 
 export async function handleShop(message: Message): Promise<void> {
   const lines = SHOP_ITEMS.map((i) => `**${i.name}**  —  ${i.price.toLocaleString()} coins\n${i.description}`);
@@ -206,7 +206,13 @@ export async function handleBuy(message: Message, args: string[]): Promise<void>
   const eco = getEconomyUser(message.author.id, message.guildId);
   if (eco.balance < item.price) { await reply(message, `not enough coins — need **${item.price.toLocaleString()}**, have **${eco.balance.toLocaleString()}**.`); return; }
   setEconomyUser(message.author.id, message.guildId, { balance: eco.balance - item.price });
-  addInventoryItem(message.author.id, message.guildId, item.id);
+  // Cases go into the case inventory; everything else goes into regular inventory
+  const caseType = getCaseTypeById(item.id);
+  if (caseType) {
+    addCase(message.author.id, message.guildId, item.id, 1);
+  } else {
+    addInventoryItem(message.author.id, message.guildId, item.id);
+  }
   await reply(message, {
     embeds: [new EmbedBuilder().setColor(C.green)
       .setDescription(`purchased **${item.name}** for **${item.price.toLocaleString()} coins**  •  balance: **${(eco.balance - item.price).toLocaleString()}**`)
@@ -227,9 +233,20 @@ export async function handleInventory(message: Message, args: string[]): Promise
     });
     return;
   }
-  const lines = [...inv.entries()].map(([id, qty]) => {
+  // Filter out animal: and case: keys — those have their own commands (,zoo / ,cases)
+  const shopEntries = [...inv.entries()].filter(([id]) => !id.startsWith("animal:") && !id.startsWith("case:"));
+  if (shopEntries.length === 0) {
+    await reply(message, {
+      embeds: [new EmbedBuilder().setColor(C.grey)
+        .setAuthor({ name: `${target.username}'s inventory`, iconURL: target.displayAvatarURL() })
+        .setDescription("nothing here — use `,shop` to browse items.\n*animals: `,zoo`  •  cases: `,cases`*")
+        .setTimestamp()]
+    });
+    return;
+  }
+  const lines = shopEntries.map(([id, qty]) => {
     const item = SHOP_ITEMS.find((s) => s.id === id);
-    return item ? `**${item.name}** × ${qty}` : `\`${id}\` × ${qty}`;
+    return item ? `${item.emoji} **${item.name}** × ${qty}` : `\`${id}\` × ${qty}`;
   });
   await reply(message, {
     embeds: [new EmbedBuilder().setColor(C.gold)

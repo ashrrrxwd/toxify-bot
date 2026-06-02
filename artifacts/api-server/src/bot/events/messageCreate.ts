@@ -1,6 +1,6 @@
 import { Events, Message, EmbedBuilder, TextChannel } from "discord.js";
 import { buildLandingEmbed, helpSelectMenu } from "../commands/prefix/help.js";
-import { getGuildSettings, setGuildSettings, addXP, isOnXPCooldown, setXPCooldown, logMessage, getCustomCommand } from "../store.js";
+import { getGuildSettings, setGuildSettings, addXP, isOnXPCooldown, setXPCooldown, logMessage, getCustomCommand, getLevelUpCaseRewards, addCase, getCaseTypeById } from "../store.js";
 import { handleBan, handleKick, handleMute, handleUnmute, handleWarn, handleWarnings, handlePurge, handleUnban, handleSlowmode, handleLock, handleUnlock, handleSoftban, handleTempban, handleNick, handleDehoist } from "../commands/prefix/mod.js";
 import { handleBalance, handleDaily, handleWork, handleDeposit, handleWithdraw, handleRob, handleLeaderboard, handleGive, handleShop, handleBuy, handleInventory, handleBlackjack } from "../commands/prefix/eco.js";
 import { handleCoinflip, handleSlots, handle8ball, handleRPS, handlePP, handleIQ, handleGay, handleShip, handleRate, handleMock, handleReverse, handleUWU, handleClap, handleJoke, handleFact, handleWYR, handleTruth, handleDare } from "../commands/prefix/fun.js";
@@ -12,6 +12,9 @@ import { handleVoicemaster } from "../commands/prefix/voicemaster.js";
 import { handleAFK, handleAFKCheck } from "../commands/prefix/afk.js";
 import { handleCC } from "../commands/prefix/customcmds.js";
 import { handleTicTacToe } from "../commands/prefix/tictactoe.js";
+import { handleHunt, handleZoo, handleSell } from "../commands/prefix/hunt.js";
+import { handleBattle, handleAccept, handleDeny } from "../commands/prefix/battle.js";
+import { handleOpen, handleCases } from "../commands/prefix/cases.js";
 import {
   handlePlay, handleSkip, handleStop, handlePause, handleResume,
   handleQueue, handleNowPlaying, handleVolume, handleLoop, handleShuffle, handleLeave,
@@ -42,10 +45,19 @@ export const event = {
           : (message.channel as TextChannel);
 
         if (dest) {
+          const caseRewards = getLevelUpCaseRewards(result.newLevel);
+          for (const r of caseRewards) addCase(message.author.id, message.guildId, r.caseId, r.qty);
+          const caseLines = caseRewards.map((r) => {
+            const ct = getCaseTypeById(r.caseId);
+            return ct ? `${ct.emoji} **${ct.name}** ×${r.qty}` : null;
+          }).filter(Boolean);
           const embed = new EmbedBuilder()
             .setColor(0x6c5ce7)
             .setAuthor({ name: `level up  —  ${message.author.username}`, iconURL: message.author.displayAvatarURL() })
-            .setDescription(`${message.author} reached **level ${result.newLevel}** 💬`)
+            .setDescription(
+              `${message.author} reached **level ${result.newLevel}** 💬` +
+              (caseLines.length ? `\n\n🎁 **rewards:** ${caseLines.join("  ·  ")}\nopen with \`,open <type>\`` : ""),
+            )
             .setFooter({ text: "earned from messages" })
             .setTimestamp();
           await dest.send({ embeds: [embed] }).catch(() => null);
@@ -102,6 +114,20 @@ export const event = {
         case "buy":                       await handleBuy(message, args); break;
         case "inventory": case "inv": case "items": await handleInventory(message, args); break;
         case "blackjack": case "bj":      await handleBlackjack(message, args); break;
+
+        // Hunt & Animals
+        case "hunt": case "h!":           await handleHunt(message); break;
+        case "zoo":                        await handleZoo(message); break;
+        case "sell":                       await handleSell(message, args); break;
+
+        // Battle
+        case "battle": case "fight":       await handleBattle(message, args); break;
+        case "accept": case "a":           await handleAccept(message); break;
+        case "deny": case "decline":       await handleDeny(message); break;
+
+        // Cases
+        case "open":                       await handleOpen(message, args); break;
+        case "cases": case "crates":       await handleCases(message); break;
 
         // Fun
         case "coinflip": case "cf": case "flip": await handleCoinflip(message, args); break;
