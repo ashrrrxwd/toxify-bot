@@ -9,7 +9,10 @@ import {
   deleteTicket, getGuildTickets, getTicketNumber,
 } from "../../store.js";
 import type { TicketConfig } from "../../types.js";
+import { resolveChannel } from "../../utils/resolve-channel.js";
 import { randomUUID } from "crypto";
+
+const TICKET_TEXT_CHANNELS = [ChannelType.GuildText, ChannelType.GuildAnnouncement];
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
@@ -137,11 +140,21 @@ export async function handleTicket(message: Message, args: string[]): Promise<vo
     if (!message.member?.permissions.has(PermissionFlagsBits.ManageGuild)) {
       await reply(message, "you need **Manage Server** permission."); return;
     }
-    const category = message.mentions.channels.first();
+    const mentioned = [...message.mentions.channels.values()];
+    const catMention = mentioned.find((c) => c.type === ChannelType.GuildCategory);
+    const nonCatMention = mentioned.find((c) => c.type !== ChannelType.GuildCategory) as TextChannel | undefined;
+    const nameText = args.slice(1).filter((a) => !/^<#\d+>$/.test(a)).join(" ").trim();
+
+    let category = catMention ?? (nameText ? resolveChannel(message.guild, nameText, [ChannelType.GuildCategory]) : undefined);
     if (!category || category.type !== ChannelType.GuildCategory) {
-      await reply(message, "usage: `,ticket setup #category [#log]`\nMention a **category** channel first."); return;
+      await reply(message, "usage: `,ticket setup <category> [#log]`\nType the **category name** (e.g. `,ticket setup Support`) or mention/ID it."); return;
     }
-    const logCh = [...message.mentions.channels.values()][1] as TextChannel | undefined;
+    // Optional log channel — accepts a #mention/ID, or (when the category was a
+    // mention) the remaining text as a channel name.
+    let logCh = nonCatMention;
+    if (!logCh && catMention && nameText) {
+      logCh = resolveChannel(message.guild, nameText, TICKET_TEXT_CHANNELS) as TextChannel | undefined;
+    }
     setGuildSettings(message.guildId, {
       ticketCategoryId: category.id,
       ticketLogChannelId: logCh?.id,

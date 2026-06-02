@@ -14,6 +14,7 @@ const xpCooldown = new Map<string, number>();
 const messageLogs = new Map<string, MessageStat[]>();
 const voiceSessions = new Map<string, VoiceSession[]>();
 const activeVoice = new Map<string, { channelId: string; startTime: number }>();
+const boosterRoles = new Map<string, string>(); // `${guildId}:${userId}` → roleId
 
 // ── Guild Settings ─────────────────────────────────────────────────────────
 
@@ -26,6 +27,20 @@ export function getGuildSettings(guildId: string): GuildSettings {
 
 export function setGuildSettings(guildId: string, settings: Partial<GuildSettings>): void {
   guildSettings.set(guildId, { ...getGuildSettings(guildId), ...settings });
+}
+
+// ── Booster custom roles ─────────────────────────────────────────────────────
+
+export function getBoosterRole(guildId: string, userId: string): string | undefined {
+  return boosterRoles.get(`${guildId}:${userId}`);
+}
+
+export function setBoosterRole(guildId: string, userId: string, roleId: string): void {
+  boosterRoles.set(`${guildId}:${userId}`, roleId);
+}
+
+export function deleteBoosterRole(guildId: string, userId: string): void {
+  boosterRoles.delete(`${guildId}:${userId}`);
 }
 
 // ── Economy ────────────────────────────────────────────────────────────────
@@ -943,6 +958,7 @@ export interface PersistedState {
   reactionRolePanels?: Entries<ReactionRolePanel>;
   tickets?: Entries<Ticket>;
   ticketCounter?: Entries<number>;
+  boosterRoles?: Entries<string>;
 }
 
 export function exportState(): PersistedState {
@@ -963,6 +979,7 @@ export function exportState(): PersistedState {
     reactionRolePanels: mapEntries(reactionRolePanels),
     tickets: mapEntries(tickets),
     ticketCounter: mapEntries(ticketCounter),
+    boosterRoles: mapEntries(boosterRoles),
   };
 }
 
@@ -983,4 +1000,5 @@ export function importState(s: PersistedState): void {
   loadMap(reactionRolePanels, s.reactionRolePanels);
   loadMap(tickets, s.tickets);
   loadMap(ticketCounter, s.ticketCounter);
+  loadMap(boosterRoles, s.boosterRoles);
 }

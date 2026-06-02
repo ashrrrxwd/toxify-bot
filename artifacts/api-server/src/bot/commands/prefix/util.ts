@@ -1,6 +1,9 @@
-import { Message, EmbedBuilder, PermissionFlagsBits, TextChannel, GuildEmoji } from "discord.js";
+import { Message, EmbedBuilder, PermissionFlagsBits, TextChannel, GuildEmoji, ChannelType } from "discord.js";
 import { getGuildSettings, setGuildSettings, getSnipe, clearSnipe, getEditSnipe, clearEditSnipe, addReminder, getReminders, deleteReminder } from "../../store.js";
+import { resolveChannel } from "../../utils/resolve-channel.js";
 import { randomUUID } from "crypto";
+
+const TEXT_CHANNELS = [ChannelType.GuildText, ChannelType.GuildAnnouncement];
 
 const C = { main: 0x2b2d31, blue: 0x3b82f6, purple: 0x6c5ce7, gold: 0xf0b132, grey: 0x4e5058, green: 0x27ae60 };
 
@@ -216,14 +219,16 @@ export async function handleSetup(message: Message, args: string[]): Promise<voi
   }
 
   if (sub === "welcome") {
-    const ch = message.mentions.channels.first() as TextChannel | undefined;
-    if (!ch) { await reply(message, "usage: `,setup welcome #channel [message]`"); return; }
+    const ch = (message.mentions.channels.first() as TextChannel | undefined)
+      ?? (resolveChannel(message.guild!, args[1], TEXT_CHANNELS) as TextChannel | undefined);
+    if (!ch) { await reply(message, "usage: `,setup welcome #channel [message]`\nyou can also type the channel **name**: `,setup welcome general [message]`"); return; }
     const msg = args.slice(2).join(" ") || "Welcome {user} to {server}!";
     setGuildSettings(message.guildId, { welcomeChannelId: ch.id, welcomeMessage: msg });
     await reply(message, `welcome channel set to ${ch}.`);
   } else if (sub === "goodbye") {
-    const ch = message.mentions.channels.first() as TextChannel | undefined;
-    if (!ch) { await reply(message, "usage: `,setup goodbye #channel [message]`"); return; }
+    const ch = (message.mentions.channels.first() as TextChannel | undefined)
+      ?? (resolveChannel(message.guild!, args[1], TEXT_CHANNELS) as TextChannel | undefined);
+    if (!ch) { await reply(message, "usage: `,setup goodbye #channel [message]`\nyou can also type the channel **name**: `,setup goodbye general [message]`"); return; }
     const msg = args.slice(2).join(" ") || "Goodbye {user}!";
     setGuildSettings(message.guildId, { goodbyeChannelId: ch.id, goodbyeMessage: msg });
     await reply(message, `goodbye channel set to ${ch}.`);
@@ -241,8 +246,9 @@ export async function handleSetup(message: Message, args: string[]): Promise<voi
     setGuildSettings(message.guildId, { autoRoleId: role.id });
     await reply(message, `autorole set to ${role} — new members will automatically receive this role.`);
   } else if (sub === "modlog") {
-    const ch = message.mentions.channels.first() as TextChannel | undefined;
-    if (!ch) { await reply(message, "usage: `,setup modlog #channel`"); return; }
+    const ch = (message.mentions.channels.first() as TextChannel | undefined)
+      ?? (resolveChannel(message.guild!, args.slice(1).join(" "), TEXT_CHANNELS) as TextChannel | undefined);
+    if (!ch) { await reply(message, "usage: `,setup modlog #channel`\nyou can also type the channel **name**: `,setup modlog mod-logs`"); return; }
     setGuildSettings(message.guildId, { modLogChannelId: ch.id });
     await reply(message, `mod log set to ${ch}.`);
   } else if (sub === "vanity") {
@@ -254,18 +260,21 @@ export async function handleSetup(message: Message, args: string[]): Promise<voi
     setGuildSettings(message.guildId, { vanityUrl: clean, vanityRoleId: role.id });
     await reply(message, `vanity role set — users with \`discord.gg/${clean}\` in their status get ${role}.`);
   } else if (sub === "voicemaster") {
-    const ch = message.mentions.channels.first();
-    if (!ch) { await reply(message, "usage: `,setup voicemaster #channel`\nor use `,voicemaster setup` to auto-create everything."); return; }
+    const ch = message.mentions.channels.first()
+      ?? resolveChannel(message.guild!, args.slice(1).join(" "), [ChannelType.GuildVoice]);
+    if (!ch) { await reply(message, "usage: `,setup voicemaster <voice channel>`\ntype the voice channel **name** (e.g. `,setup voicemaster Join to Create`), or use `,voicemaster setup` to auto-create everything."); return; }
+    if (ch.type !== ChannelType.GuildVoice) { await reply(message, `that isn't a voice channel — the join-to-create channel must be a **voice** channel.`); return; }
     setGuildSettings(message.guildId, { voicemasterChannelId: ch.id });
-    await reply(message, `voicemaster join channel set to ${ch}.`);
+    await reply(message, `voicemaster join channel set to **${ch.name}**.`);
   } else if (sub === "prefix") {
     const p = args[1];
     if (!p || p.length > 3) { await reply(message, "usage: `,setup prefix <character>`  (max 3 chars)"); return; }
     setGuildSettings(message.guildId, { prefix: p });
     await reply(message, `prefix changed to \`${p}\`.`);
   } else if (sub === "levelup") {
-    const ch = message.mentions.channels.first() as TextChannel | undefined;
-    if (!ch) { await reply(message, "usage: `,setup levelup #channel`"); return; }
+    const ch = (message.mentions.channels.first() as TextChannel | undefined)
+      ?? (resolveChannel(message.guild!, args.slice(1).join(" "), TEXT_CHANNELS) as TextChannel | undefined);
+    if (!ch) { await reply(message, "usage: `,setup levelup #channel`\nyou can also type the channel **name**: `,setup levelup level-ups`"); return; }
     setGuildSettings(message.guildId, { levelUpChannelId: ch.id });
     await reply(message, `level-up announcements set to ${ch}.`);
   } else {

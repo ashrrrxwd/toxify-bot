@@ -103,17 +103,34 @@ A feature-rich Discord bot similar to Greed/greed.best with moderation, economy,
 | `,help` | `,h`, `,cmds`, `,commands` | Full command list |
 
 ### Setup (`,setup <subcommand>`)
+Channel/category options accept a **#mention**, a raw **ID**, or just the channel/category **name** typed as text (case-insensitive; dashes/underscores/spaces are normalized). Resolution helper: `src/bot/utils/resolve-channel.ts`.
+
 | Subcommand | Description |
 |---|---|
-| `welcome #ch [msg]` | Welcome channel + message |
-| `goodbye #ch [msg]` | Goodbye channel + message |
+| `welcome <ch> [msg]` | Welcome channel + message |
+| `goodbye <ch> [msg]` | Goodbye channel + message |
 | `autorole @role` | Auto-assign role on join |
-| `modlog #ch` | Mod log channel |
+| `modlog <ch>` | Mod log channel |
 | `vanity <code> @role` | Vanity role for users with invite in status |
-| `voicemaster #ch` | Join-to-create voice channel |
+| `voicemaster <voice ch>` | Join-to-create voice channel |
 | `prefix <char>` | Change bot prefix |
-| `levelup #ch` | Level-up announcement channel |
+| `levelup <ch>` | Level-up announcement channel |
 | `view` | Show current config |
+
+`,ticket setup <category> [#log]` also accepts the category by **name**/ID/mention. (Log channel: mention/ID, or name when the category was given as a mention.)
+
+### Booster Role (`,br`) — server boosters only
+Lets a **server booster** create a personal, purely-cosmetic role (created with **no permissions**). Gated by `member.premiumSince` (Manage Server admins also allowed). Bot needs **Manage Roles** and its top role above the booster role. Stored per-user in `boosterRoles` Map (`src/bot/store.ts`), persisted via the bot_state snapshot.
+
+| Command | Description |
+|---|---|
+| `,br [name]` (alias `,boosterrole`) | Create your role (defaults to your username) or show its info if it exists |
+| `,br name <text>` | Rename your role |
+| `,br color #RRGGBB` | Set role color — **requires server Boost Level 1+** |
+| `,br icon <emoji>` / attach image | Set role icon — **requires Boost Level 2+ or `ROLE_ICONS` feature**; accepts a unicode emoji, custom emoji, or an attached image (<256KB) |
+| `,br delete` | Delete your booster role |
+
+Boost gating reads `guild.premiumTier`. Note: there is **no auto-revocation** when a member stops boosting — the cosmetic role persists until manually deleted (deliberate, matches common bot behavior).
 
 ### Hunt & Animals (OwO-style)
 | Command | Aliases | Description |

@@ -9,6 +9,7 @@ import { handleUserStats, handleServerStats } from "../commands/prefix/stats.js"
 import { handleGiveawayStart, handleGiveawayEnd, handleGiveawayReroll, handleGiveawayList } from "../commands/prefix/giveaway.js";
 import { handleUserInfo, handleServerInfo, handleAvatar, handlePing, handleSnipe, handleClearSnipe, handleRole, handleQuickRole, handleSetup, handleEmbed, handleRoleInfo, handleBotInfo, handleColor, handleFirstMessage, handlePoll } from "../commands/prefix/util.js";
 import { handleVoicemaster } from "../commands/prefix/voicemaster.js";
+import { handleBoosterRole } from "../commands/prefix/booster.js";
 import { handleAFK, handleAFKCheck } from "../commands/prefix/afk.js";
 import { handleCC } from "../commands/prefix/customcmds.js";
 import { handleTicTacToe } from "../commands/prefix/tictactoe.js";
@@ -384,6 +385,9 @@ export const event = {
 
         // VoiceMaster
         case "voicemaster": case "vm": await handleVoicemaster(message, args); break;
+
+        // Booster custom role
+        case "br": case "boosterrole": await handleBoosterRole(message, args); break;
 
         // Help
         case "help": case "h": case "cmds": case "commands": {
