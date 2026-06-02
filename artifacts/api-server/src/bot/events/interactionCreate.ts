@@ -8,7 +8,9 @@ import { getQueue, deleteQueue } from "../music/queue.js";
 import { playNext } from "../music/player.js";
 import { execute as executeCommands } from "../commands/slash/commands.js";
 import {
-  getVoicemasterOwner, getBJGame, deleteBJGame, setEconomyUser, getEconomyUser,
+  getVoicemasterOwner, isVoicemasterChannel, addVoicemasterChannel,
+  addVcBan, removeVcBan, getVcBans, clearVcBans,
+  getBJGame, deleteBJGame, setEconomyUser, getEconomyUser,
   getTopUsers, getMessageStats, getVoiceStats, getUserXP, getXpProgress,
   getMessageRank, getVoiceRank, getMessageDailyHistory, getVoiceDailyHistory,
   getGuildSettings, updateTicket,
@@ -500,33 +502,62 @@ export const event = {
         const member = await guild.members.fetch(btn.user.id).catch(() => null);
         const voiceChannel = member?.voice.channel as VoiceChannel | null;
         if (!voiceChannel) { await btn.reply({ content: "you're not in a voice channel.", ephemeral: true }); return; }
+        if (!isVoicemasterChannel(voiceChannel.id)) { await btn.reply({ content: "this isn't a VoiceMaster channel.", ephemeral: true }); return; }
+
+        // ── vm_claim: bypass ownership check ──────────────────────────────
+        if (customId === "vm_claim") {
+          const currentOwnerId = getVoicemasterOwner(voiceChannel.id);
+          if (currentOwnerId === btn.user.id) {
+            await btn.reply({ content: "👑 you're already the owner of this channel.", ephemeral: true }); return;
+          }
+          if (voiceChannel.members.has(currentOwnerId ?? "")) {
+            await btn.reply({ content: "the owner is still in the channel — you can't claim it yet.", ephemeral: true }); return;
+          }
+          try {
+            addVoicemasterChannel(voiceChannel.id, btn.user.id);
+            clearVcBans(voiceChannel.id);
+            await voiceChannel.permissionOverwrites.edit(btn.user.id, {
+              ManageChannels: true, MuteMembers: true, DeafenMembers: true, MoveMembers: true,
+            });
+            if (currentOwnerId) await voiceChannel.permissionOverwrites.delete(currentOwnerId).catch(() => null);
+            await voiceChannel.setName(`${member?.displayName ?? btn.user.username}'s Channel`).catch(() => null);
+            await btn.reply({ content: `👑 you've claimed **${voiceChannel.name}**! All previous bans have been cleared.` });
+          } catch (err) {
+            logger.warn({ err }, "vm_claim error");
+            if (!btn.replied && !btn.deferred) await btn.reply({ content: "failed to claim. check my permissions.", ephemeral: true });
+          }
+          return;
+        }
+
+        // All other buttons require ownership
         const ownerId = getVoicemasterOwner(voiceChannel.id);
         if (ownerId !== btn.user.id) { await btn.reply({ content: "you can only control **your own** voice channel.", ephemeral: true }); return; }
+
         try {
           switch (customId) {
             case "vm_lock":
               await voiceChannel.permissionOverwrites.edit(guild.roles.everyone, { Connect: false });
-              await btn.reply({ content: "channel locked.", ephemeral: true }); break;
+              await btn.reply({ content: "🔒 channel **locked** — new joins are blocked.", ephemeral: true }); break;
             case "vm_unlock":
               await voiceChannel.permissionOverwrites.edit(guild.roles.everyone, { Connect: null });
-              await btn.reply({ content: "channel unlocked.", ephemeral: true }); break;
+              await btn.reply({ content: "🔓 channel **unlocked** — anyone can join.", ephemeral: true }); break;
             case "vm_hide":
               await voiceChannel.permissionOverwrites.edit(guild.roles.everyone, { ViewChannel: false });
-              await btn.reply({ content: "channel hidden.", ephemeral: true }); break;
+              await btn.reply({ content: "👻 channel **hidden** — it won't appear in the list.", ephemeral: true }); break;
             case "vm_show":
               await voiceChannel.permissionOverwrites.edit(guild.roles.everyone, { ViewChannel: null });
-              await btn.reply({ content: "channel visible.", ephemeral: true }); break;
+              await btn.reply({ content: "👁️ channel **revealed** — it's visible again.", ephemeral: true }); break;
             case "vm_rename": {
               const modal = new ModalBuilder().setCustomId("vm_rename_modal").setTitle("Rename Your Channel");
               modal.addComponents(new ActionRowBuilder<TextInputBuilder>().addComponents(
-                new TextInputBuilder().setCustomId("vm_rename_input").setLabel("New channel name").setStyle(TextInputStyle.Short).setMinLength(1).setMaxLength(100).setPlaceholder(`${member?.displayName}'s Channel`)
+                new TextInputBuilder().setCustomId("vm_rename_input").setLabel("New channel name").setStyle(TextInputStyle.Short).setMinLength(1).setMaxLength(100).setPlaceholder(`${member?.displayName}'s Channel`),
               ));
               await btn.showModal(modal); break;
             }
             case "vm_limit": {
               const modal = new ModalBuilder().setCustomId("vm_limit_modal").setTitle("Set User Limit");
               modal.addComponents(new ActionRowBuilder<TextInputBuilder>().addComponents(
-                new TextInputBuilder().setCustomId("vm_limit_input").setLabel("User limit (0 = unlimited, max 99)").setStyle(TextInputStyle.Short).setMinLength(1).setMaxLength(2).setPlaceholder("0")
+                new TextInputBuilder().setCustomId("vm_limit_input").setLabel("User limit (0 = unlimited, max 99)").setStyle(TextInputStyle.Short).setMinLength(1).setMaxLength(2).setPlaceholder("0"),
               ));
               await btn.showModal(modal); break;
             }
@@ -534,7 +565,43 @@ export const event = {
               const others = voiceChannel.members.filter((m) => m.id !== btn.user.id);
               if (others.size === 0) { await btn.reply({ content: "no other members in your channel.", ephemeral: true }); return; }
               const options = others.map((m) => ({ label: m.displayName, value: m.id })).slice(0, 25);
-              await btn.reply({ content: "who do you want to remove?", components: [new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(new StringSelectMenuBuilder().setCustomId("vm_kick_select").setPlaceholder("select a member").addOptions(options))], ephemeral: true }); break;
+              await btn.reply({
+                content: "✂️ **Kick from VC** — select a member to remove:",
+                components: [new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
+                  new StringSelectMenuBuilder().setCustomId("vm_kick_select").setPlaceholder("select a member to kick").addOptions(options),
+                )],
+                ephemeral: true,
+              });
+              break;
+            }
+            case "vm_ban": {
+              const others = voiceChannel.members.filter((m) => m.id !== btn.user.id);
+              if (others.size === 0) { await btn.reply({ content: "no other members in your channel to ban.", ephemeral: true }); return; }
+              const options = others.map((m) => ({ label: m.displayName, value: m.id })).slice(0, 25);
+              await btn.reply({
+                content: "⛔ **Ban from VC** — select a member to ban (they'll be kicked and can't rejoin):",
+                components: [new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
+                  new StringSelectMenuBuilder().setCustomId("vm_ban_select").setPlaceholder("select a member to ban").addOptions(options),
+                )],
+                ephemeral: true,
+              });
+              break;
+            }
+            case "vm_unban": {
+              const banned = getVcBans(voiceChannel.id);
+              if (banned.length === 0) { await btn.reply({ content: "no users are currently banned from your channel.", ephemeral: true }); return; }
+              const opts = await Promise.all(banned.slice(0, 25).map(async (id) => {
+                const m = await guild.members.fetch(id).catch(() => null);
+                return { label: m?.displayName ?? `Unknown (${id.slice(0, 8)}…)`, value: id };
+              }));
+              await btn.reply({
+                content: "✅ **Unban from VC** — select a member to lift the ban:",
+                components: [new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
+                  new StringSelectMenuBuilder().setCustomId("vm_unban_select").setPlaceholder("select a member to unban").addOptions(opts),
+                )],
+                ephemeral: true,
+              });
+              break;
             }
           }
         } catch (err) {
@@ -629,9 +696,59 @@ export const event = {
       if (!target) { await interaction.update({ content: "member no longer in channel.", components: [] }); return; }
       try {
         await target.voice.disconnect();
-        await interaction.update({ content: `**${target.displayName}** was removed.`, components: [] });
+        await interaction.update({ content: `✂️ **${target.displayName}** was removed from the channel.`, components: [] });
       } catch {
         await interaction.update({ content: "couldn't remove that member.", components: [] });
+      }
+      return;
+    }
+
+    // ── Select menu (VoiceMaster ban) ──────────────────────────────────────
+    if (interaction.isStringSelectMenu() && interaction.customId === "vm_ban_select") {
+      const guild = interaction.guild;
+      if (!guild) return;
+      const member = await guild.members.fetch(interaction.user.id).catch(() => null);
+      const voiceChannel = member?.voice.channel as VoiceChannel | null;
+      if (!voiceChannel || getVoicemasterOwner(voiceChannel.id) !== interaction.user.id) {
+        await interaction.update({ content: "you're not in your voicemaster channel.", components: [] }); return;
+      }
+      const targetId = interaction.values[0];
+      const target = await guild.members.fetch(targetId).catch(() => null);
+      if (!target) { await interaction.update({ content: "member not found.", components: [] }); return; }
+      try {
+        await voiceChannel.permissionOverwrites.edit(targetId, { Connect: false });
+        addVcBan(voiceChannel.id, targetId);
+        if (target.voice.channelId === voiceChannel.id) await target.voice.disconnect().catch(() => null);
+        await interaction.update({
+          content: `⛔ **${target.displayName}** has been banned from your voice channel.`,
+          components: [],
+        });
+      } catch {
+        await interaction.update({ content: "couldn't ban that member.", components: [] });
+      }
+      return;
+    }
+
+    // ── Select menu (VoiceMaster unban) ────────────────────────────────────
+    if (interaction.isStringSelectMenu() && interaction.customId === "vm_unban_select") {
+      const guild = interaction.guild;
+      if (!guild) return;
+      const member = await guild.members.fetch(interaction.user.id).catch(() => null);
+      const voiceChannel = member?.voice.channel as VoiceChannel | null;
+      if (!voiceChannel || getVoicemasterOwner(voiceChannel.id) !== interaction.user.id) {
+        await interaction.update({ content: "you're not in your voicemaster channel.", components: [] }); return;
+      }
+      const targetId = interaction.values[0];
+      const target = await guild.members.fetch(targetId).catch(() => null);
+      try {
+        await voiceChannel.permissionOverwrites.delete(targetId).catch(() => null);
+        removeVcBan(voiceChannel.id, targetId);
+        await interaction.update({
+          content: `✅ **${target?.displayName ?? targetId}** has been unbanned from your voice channel.`,
+          components: [],
+        });
+      } catch {
+        await interaction.update({ content: "couldn't unban that member.", components: [] });
       }
       return;
     }

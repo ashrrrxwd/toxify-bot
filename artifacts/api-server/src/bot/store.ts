@@ -8,6 +8,7 @@ const warnings = new Map<string, Warning[]>();
 const giveaways = new Map<string, Giveaway>();
 const sniped = new Map<string, SnipedMessage>();
 const voicemasterChannels = new Map<string, string>();
+const voicemasterBans = new Map<string, Set<string>>(); // channelId → banned userIds
 const userXP = new Map<string, UserXP>();
 const xpCooldown = new Map<string, number>();
 const messageLogs = new Map<string, MessageStat[]>();
@@ -128,6 +129,23 @@ export function isVoicemasterChannel(channelId: string): boolean {
 
 export function getVoicemasterOwner(channelId: string): string | undefined {
   return voicemasterChannels.get(channelId);
+}
+
+export function addVcBan(channelId: string, userId: string): void {
+  if (!voicemasterBans.has(channelId)) voicemasterBans.set(channelId, new Set());
+  voicemasterBans.get(channelId)!.add(userId);
+}
+
+export function removeVcBan(channelId: string, userId: string): boolean {
+  return voicemasterBans.get(channelId)?.delete(userId) ?? false;
+}
+
+export function getVcBans(channelId: string): string[] {
+  return [...(voicemasterBans.get(channelId) ?? [])];
+}
+
+export function clearVcBans(channelId: string): void {
+  voicemasterBans.delete(channelId);
 }
 
 // ── XP / Leveling ──────────────────────────────────────────────────────────
