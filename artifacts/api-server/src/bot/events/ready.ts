@@ -1,6 +1,6 @@
 import { Events, Client, ActivityType, ChannelType, EmbedBuilder, TextChannel } from "discord.js";
 import { logger } from "../../lib/logger.js";
-import { addXP, getGuildSettings, setReminderCallback } from "../store.js";
+import { addXP, getGuildSettings, setReminderCallback, reconcileActiveVoice } from "../store.js";
 
 // ── Status rotation ───────────────────────────────────────────────────────
 
@@ -66,6 +66,21 @@ export const event = {
   once: true,
   async execute(client: Client) {
     logger.info(`Logged in as ${client.user?.tag}`);
+
+    // Re-sync in-progress voice sessions with reality after a restart so voice
+    // time keeps accruing for members already sitting in a channel.
+    const present = new Map<string, string>();
+    for (const [, guild] of client.guilds.cache) {
+      for (const [, channel] of guild.channels.cache) {
+        if (!channel.isVoiceBased()) continue; // includes Stage channels
+        for (const [, member] of channel.members) {
+          if (member.user.bot) continue;
+          present.set(`${guild.id}:${member.id}`, channel.id);
+        }
+      }
+    }
+    reconcileActiveVoice(present);
+    logger.info({ tracked: present.size }, "Voice sessions reconciled after startup");
 
     // Status rotation
     const rotate = () => {

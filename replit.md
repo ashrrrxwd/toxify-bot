@@ -178,7 +178,7 @@ Case drop schedule on level-up: every 5 levels → common; every 10 → +rare; e
 
 - **Message Content Intent**, **Server Members Intent**, and **Presence Intent** must be enabled in Discord Developer Portal → Bot settings
 - Slash commands are global — can take up to 1 hour to propagate to new servers
-- Economy data, XP, and stats reset on server restart (in-memory only)
+- All state (economy, XP, message/voice stats, settings, tickets, etc.) **persists across restarts** via a Postgres `bot_state` snapshot (`src/bot/persistence.ts`): saved every 15s, flushed on SIGTERM/SIGINT, restored on startup. In-progress voice sessions (`activeVoice`) are persisted and reconciled against live voice presence on `ready`, so voice time keeps accruing across restarts
 - Vanity role requires **Presence Intent** enabled in Discord Dev Portal
 - VoiceMaster requires **Manage Channels** and **Move Members** bot permissions
 - Stats track messages for last 14 days only; voice sessions also 14d window

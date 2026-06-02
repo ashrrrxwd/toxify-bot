@@ -296,6 +296,27 @@ export function voiceLeave(userId: string, guildId: string): void {
   voiceSessions.set(key, existing);
 }
 
+// Re-syncs in-progress voice sessions with reality after a restart. `present`
+// maps `${guildId}:${userId}` → channelId for every non-bot member currently in
+// a voice channel. Members who were being tracked but have since left (or moved)
+// get their session closed; members now in voice who aren't tracked start a new
+// session. Members still in the same channel keep their original startTime so the
+// session continues seamlessly across the restart.
+export function reconcileActiveVoice(present: Map<string, string>): void {
+  for (const [key, session] of [...activeVoice.entries()]) {
+    if (present.get(key) !== session.channelId) {
+      const [guildId, userId] = key.split(":");
+      voiceLeave(userId, guildId);
+    }
+  }
+  for (const [key, channelId] of present) {
+    if (!activeVoice.has(key)) {
+      const [guildId, userId] = key.split(":");
+      voiceJoin(userId, guildId, channelId);
+    }
+  }
+}
+
 export function getVoiceStats(userId: string, guildId: string): { day1: number; day7: number; day14: number } {
   const key = `${guildId}:${userId}`;
   const sessions = (voiceSessions.get(key) ?? []).filter((s) => Date.now() - s.endTime < FOURTEEN_DAYS);
@@ -950,6 +971,7 @@ export interface PersistedState {
   userXP?: Entries<UserXP>;
   messageLogs?: Entries<MessageStat[]>;
   voiceSessions?: Entries<VoiceSession[]>;
+  activeVoice?: Entries<{ channelId: string; startTime: number }>;
   afkUsers?: Entries<{ reason: string; setAt: number }>;
   customCommands?: Entries<Entries<string>>;
   inventories?: Entries<Entries<number>>;
@@ -971,6 +993,7 @@ export function exportState(): PersistedState {
     userXP: mapEntries(userXP),
     messageLogs: mapEntries(messageLogs),
     voiceSessions: mapEntries(voiceSessions),
+    activeVoice: mapEntries(activeVoice),
     afkUsers: mapEntries(afkUsers),
     customCommands: nestedMapEntries(customCommands),
     inventories: nestedMapEntries(inventories),
@@ -992,6 +1015,7 @@ export function importState(s: PersistedState): void {
   loadMap(userXP, s.userXP);
   loadMap(messageLogs, s.messageLogs);
   loadMap(voiceSessions, s.voiceSessions);
+  loadMap(activeVoice, s.activeVoice);
   loadMap(afkUsers, s.afkUsers);
   loadNestedMap(customCommands, s.customCommands);
   loadNestedMap(inventories, s.inventories);
