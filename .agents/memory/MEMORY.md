@@ -1,1 +1,2 @@
 - [Music deps on Replit](music-deps.md) — @discordjs/voice transitive deps need careful handling; several patterns for build failures documented.
+- [Vanity role matching](vanity-role.md) — presenceUpdate matcher needs bare, lowercased code; both setup paths (prefix + slash) must store vanityUrl identically.

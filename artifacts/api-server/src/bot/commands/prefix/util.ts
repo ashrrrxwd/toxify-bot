@@ -249,8 +249,10 @@ export async function handleSetup(message: Message, args: string[]): Promise<voi
     const code = args[1];
     const role = message.mentions.roles.first();
     if (!code || !role) { await reply(message, "usage: `,setup vanity <code> @role`"); return; }
-    setGuildSettings(message.guildId, { vanityUrl: code, vanityRoleId: role.id });
-    await reply(message, `vanity role set — code: \`${code}\` → ${role}.`);
+    const clean = code.replace(/https?:\/\//i, "").replace(/discord(?:app)?\.com\/invite\//i, "").replace(/discord\.gg\//i, "").replace(/\//g, "").toLowerCase();
+    if (!clean) { await reply(message, "usage: `,setup vanity <code> @role`  (e.g. `,setup vanity myserver @Member`)"); return; }
+    setGuildSettings(message.guildId, { vanityUrl: clean, vanityRoleId: role.id });
+    await reply(message, `vanity role set — users with \`discord.gg/${clean}\` in their status get ${role}.`);
   } else if (sub === "voicemaster") {
     const ch = message.mentions.channels.first();
     if (!ch) { await reply(message, "usage: `,setup voicemaster #channel`\nor use `,voicemaster setup` to auto-create everything."); return; }
