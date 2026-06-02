@@ -891,3 +891,96 @@ export function trackSpam(guildId: string, userId: string): number {
   entry.count++;
   return entry.count;
 }
+
+// ── Persistence (snapshot serialization) ─────────────────────────────────────
+// Only durable data is persisted. Ephemeral runtime state (cooldowns, in-progress
+// games, rolling anti-raid/spam windows, last-deleted snipes) and timer-bound
+// features (giveaways, reminders) are intentionally excluded — restoring those
+// without re-arming their setTimeout handlers would create zombie entries.
+
+type Entries<V> = [string, V][];
+
+function mapEntries<V>(m: Map<string, V>): Entries<V> {
+  return [...m.entries()];
+}
+function setMapEntries(m: Map<string, Set<string>>): Entries<string[]> {
+  return [...m.entries()].map(([k, v]) => [k, [...v]] as [string, string[]]);
+}
+function nestedMapEntries<V>(m: Map<string, Map<string, V>>): Entries<Entries<V>> {
+  return [...m.entries()].map(([k, v]) => [k, [...v.entries()]] as [string, Entries<V>]);
+}
+
+function loadMap<V>(m: Map<string, V>, e: Entries<V> | undefined): void {
+  if (!e) return;
+  m.clear();
+  for (const [k, v] of e) m.set(k, v);
+}
+function loadSetMap(m: Map<string, Set<string>>, e: Entries<string[]> | undefined): void {
+  if (!e) return;
+  m.clear();
+  for (const [k, v] of e) m.set(k, new Set(v));
+}
+function loadNestedMap<V>(m: Map<string, Map<string, V>>, e: Entries<Entries<V>> | undefined): void {
+  if (!e) return;
+  m.clear();
+  for (const [k, v] of e) m.set(k, new Map(v));
+}
+
+export interface PersistedState {
+  guildSettings?: Entries<GuildSettings>;
+  economyUsers?: Entries<EconomyUser>;
+  warnings?: Entries<Warning[]>;
+  voicemasterChannels?: Entries<string>;
+  voicemasterBans?: Entries<string[]>;
+  userXP?: Entries<UserXP>;
+  messageLogs?: Entries<MessageStat[]>;
+  voiceSessions?: Entries<VoiceSession[]>;
+  afkUsers?: Entries<{ reason: string; setAt: number }>;
+  customCommands?: Entries<Entries<string>>;
+  inventories?: Entries<Entries<number>>;
+  starboardStars?: Entries<string[]>;
+  starboardPosted?: Entries<string>;
+  reactionRolePanels?: Entries<ReactionRolePanel>;
+  tickets?: Entries<Ticket>;
+  ticketCounter?: Entries<number>;
+}
+
+export function exportState(): PersistedState {
+  return {
+    guildSettings: mapEntries(guildSettings),
+    economyUsers: mapEntries(economyUsers),
+    warnings: mapEntries(warnings),
+    voicemasterChannels: mapEntries(voicemasterChannels),
+    voicemasterBans: setMapEntries(voicemasterBans),
+    userXP: mapEntries(userXP),
+    messageLogs: mapEntries(messageLogs),
+    voiceSessions: mapEntries(voiceSessions),
+    afkUsers: mapEntries(afkUsers),
+    customCommands: nestedMapEntries(customCommands),
+    inventories: nestedMapEntries(inventories),
+    starboardStars: setMapEntries(starboardStars),
+    starboardPosted: mapEntries(starboardPosted),
+    reactionRolePanels: mapEntries(reactionRolePanels),
+    tickets: mapEntries(tickets),
+    ticketCounter: mapEntries(ticketCounter),
+  };
+}
+
+export function importState(s: PersistedState): void {
+  loadMap(guildSettings, s.guildSettings);
+  loadMap(economyUsers, s.economyUsers);
+  loadMap(warnings, s.warnings);
+  loadMap(voicemasterChannels, s.voicemasterChannels);
+  loadSetMap(voicemasterBans, s.voicemasterBans);
+  loadMap(userXP, s.userXP);
+  loadMap(messageLogs, s.messageLogs);
+  loadMap(voiceSessions, s.voiceSessions);
+  loadMap(afkUsers, s.afkUsers);
+  loadNestedMap(customCommands, s.customCommands);
+  loadNestedMap(inventories, s.inventories);
+  loadSetMap(starboardStars, s.starboardStars);
+  loadMap(starboardPosted, s.starboardPosted);
+  loadMap(reactionRolePanels, s.reactionRolePanels);
+  loadMap(tickets, s.tickets);
+  loadMap(ticketCounter, s.ticketCounter);
+}

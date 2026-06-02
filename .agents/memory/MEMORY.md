@@ -1,2 +1,3 @@
 - [Music deps on Replit](music-deps.md) — @discordjs/voice transitive deps need careful handling; several patterns for build failures documented.
+- [Persistence reset & flush race](persistence-reset.md) — can't wipe DB-backed in-memory snapshot via restart (flush+load conserves it); shutdown flush must not be gated by a plain boolean.
 - [Vanity role matching](vanity-role.md) — presenceUpdate matcher needs bare, lowercased code; both setup paths (prefix + slash) must store vanityUrl identically.

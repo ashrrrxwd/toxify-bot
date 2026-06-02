@@ -2,6 +2,7 @@ import app from "./app.js";
 import { logger } from "./lib/logger.js";
 import { createBot } from "./bot/index.js";
 import { deployCommands } from "./bot/deploy-commands.js";
+import { loadState, startPersistence } from "./bot/persistence.js";
 
 const rawPort = process.env["PORT"];
 
@@ -35,8 +36,10 @@ app.listen(port, async (err) => {
 
 async function startBot() {
   await deployCommands(DISCORD_CLIENT_ID!, DISCORD_TOKEN!);
+  await loadState();
   const client = createBot();
   await client.login(DISCORD_TOKEN!);
+  startPersistence();
 }
 
 startBot().catch((err) => {
