@@ -30,6 +30,10 @@ export interface GuildSettings {
   autoRoleId?: string;
   modLogChannelId?: string;
   muteRoleId?: string;
+  vanityUrl?: string;
+  vanityRoleId?: string;
+  voicemasterChannelId?: string;
+  voicemasterCategoryId?: string;
 }
 
 export interface EconomyUser {
@@ -49,4 +53,23 @@ export interface Warning {
   moderatorId: string;
   reason: string;
   createdAt: Date;
+}
+
+export interface Giveaway {
+  messageId: string;
+  channelId: string;
+  guildId: string;
+  hostId: string;
+  prize: string;
+  winners: number;
+  endsAt: Date;
+  ended: boolean;
+  winnerIds: string[];
+}
+
+export interface SnipedMessage {
+  content: string;
+  authorTag: string;
+  authorAvatar: string;
+  deletedAt: Date;
 }
