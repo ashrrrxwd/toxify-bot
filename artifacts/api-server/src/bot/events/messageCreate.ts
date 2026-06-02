@@ -1,6 +1,6 @@
-import { Events, Message, EmbedBuilder, TextChannel } from "discord.js";
+import { Events, Message, EmbedBuilder, TextChannel, PermissionFlagsBits } from "discord.js";
 import { buildLandingEmbed, helpSelectMenu } from "../commands/prefix/help.js";
-import { getGuildSettings, setGuildSettings, addXP, isOnXPCooldown, setXPCooldown, logMessage, getCustomCommand, getLevelUpCaseRewards, addCase, getCaseTypeById } from "../store.js";
+import { getGuildSettings, setGuildSettings, addXP, isOnXPCooldown, setXPCooldown, logMessage, getCustomCommand, getLevelUpCaseRewards, addCase, getCaseTypeById, trackSpam } from "../store.js";
 import { handleBan, handleKick, handleMute, handleUnmute, handleWarn, handleWarnings, handlePurge, handleUnban, handleSlowmode, handleLock, handleUnlock, handleSoftban, handleTempban, handleNick, handleDehoist, handleNuke, handleHide, handleUnhide, handleImute, handleIunmute, handleVcmute, handleVcunmute, handleVcdeafen, handleVcundeafen, handleVckick, handleStrip, handleRoleall, handleUnroleall, handleBanlist } from "../commands/prefix/mod.js";
 import { handleBalance, handleDaily, handleWork, handleDeposit, handleWithdraw, handleRob, handleLeaderboard, handleGive, handleShop, handleBuy, handleInventory, handleBlackjack } from "../commands/prefix/eco.js";
 import { handleCoinflip, handleSlots, handle8ball, handleRPS, handlePP, handleIQ, handleGay, handleShip, handleRate, handleMock, handleReverse, handleUWU, handleClap, handleJoke, handleFact, handleWYR, handleTruth, handleDare } from "../commands/prefix/fun.js";
@@ -19,6 +19,11 @@ import {
   handlePlay, handleSkip, handleStop, handlePause, handleResume,
   handleQueue, handleNowPlaying, handleVolume, handleLoop, handleShuffle, handleLeave,
 } from "../commands/prefix/music.js";
+import { handleAutomod } from "../commands/prefix/automod.js";
+import { handleTicket } from "../commands/prefix/ticket.js";
+import { handleReactRole } from "../commands/prefix/reactroles.js";
+import { handleEditSnipe, handleClearEditSnipe, handleSteal, handleCalc, handleRolecolor, handleRemind, handleReminders, handleDelReminder } from "../commands/prefix/util.js";
+import { handleUrban } from "../commands/prefix/fun.js";
 import { logger } from "../../lib/logger.js";
 
 export const event = {
@@ -67,6 +72,47 @@ export const event = {
 
     // ── AFK system: auto-remove + notify mentions ──────────────────────────
     await handleAFKCheck(message);
+
+    // ── Automod ────────────────────────────────────────────────────────────
+    const am = settings.automod;
+    if (am && !message.member?.permissions.has(PermissionFlagsBits.ManageMessages)) {
+      const isIgnoredCh = am.ignoredChannels.includes(message.channelId);
+      const isIgnoredRole = message.member?.roles.cache.some((r) => am.ignoredRoles.includes(r.id)) ?? false;
+      if (!isIgnoredCh && !isIgnoredRole) {
+        const content = message.content.toLowerCase();
+        let violated = false;
+
+        const ch = message.channel as TextChannel;
+        const autoDelete = (m: { delete: () => Promise<any> }) => setTimeout(() => m.delete().catch(() => null), 3000);
+
+        // Anti-spam
+        if (am.antiSpam) {
+          const count = trackSpam(message.guildId, message.author.id);
+          if (count >= am.spamThreshold) {
+            await message.delete().catch(() => null);
+            await ch.send({ content: `${message.author} please slow down.` }).then(autoDelete).catch(() => null);
+            violated = true;
+          }
+        }
+
+        if (!violated && am.antiInvite && /discord\.gg\/|discord\.com\/invite\//.test(content)) {
+          await message.delete().catch(() => null);
+          await ch.send({ content: `${message.author} server invites are not allowed here.` }).then(autoDelete).catch(() => null);
+          violated = true;
+        }
+
+        if (!violated && am.antiLinks && /https?:\/\//.test(content)) {
+          await message.delete().catch(() => null);
+          await ch.send({ content: `${message.author} links are not allowed here.` }).then(autoDelete).catch(() => null);
+          violated = true;
+        }
+
+        if (!violated && am.badWords.length > 0 && am.badWords.some((w) => content.includes(w))) {
+          await message.delete().catch(() => null);
+          await ch.send({ content: `${message.author} watch your language.` }).then(autoDelete).catch(() => null);
+        }
+      }
+    }
 
     if (!message.content.startsWith(prefix)) {
       // ── Custom commands ──────────────────────────────────────────────────
@@ -225,6 +271,74 @@ export const event = {
         case "poll":              await handlePoll(message, args); break;
         case "afk":               await handleAFK(message, args); break;
         case "cc":                await handleCC(message, args); break;
+
+        // New utility commands
+        case "es": case "editsnipe": await handleEditSnipe(message); break;
+        case "ces": case "clearesnipe": case "cleareditnipe": await handleClearEditSnipe(message); break;
+        case "steal":             await handleSteal(message, args); break;
+        case "calc": case "calculate": await handleCalc(message, args); break;
+        case "rolecolor": case "rc": await handleRolecolor(message, args); break;
+        case "remind":            await handleRemind(message, args); break;
+        case "reminders":         await handleReminders(message); break;
+        case "delreminder": case "rmreminder": await handleDelReminder(message, args); break;
+
+        // Fun
+        case "urban": case "ud":  await handleUrban(message, args); break;
+
+        // Automod
+        case "automod": case "am": await handleAutomod(message, args); break;
+
+        // Ticket
+        case "ticket":            await handleTicket(message, args); break;
+
+        // Reaction Roles
+        case "reactrole": case "rr": await handleReactRole(message, args); break;
+
+        // Setup extensions
+        case "serverlog": case "setlog": {
+          if (!message.member?.permissions.has(PermissionFlagsBits.ManageGuild)) {
+            await message.reply("you need **Manage Server** permission.").catch(() => null); break;
+          }
+          const ch = message.mentions.channels.first() ?? null;
+          const off = args[0]?.toLowerCase() === "off";
+          setGuildSettings(message.guildId!, { serverLogChannelId: off ? undefined : (ch?.id ?? undefined) });
+          await message.reply(off ? "server logging disabled." : ch ? `server log channel set to ${ch}.` : "mention a channel or use `off`.").catch(() => null);
+          break;
+        }
+        case "starboard": {
+          if (!message.member?.permissions.has(PermissionFlagsBits.ManageGuild)) {
+            await message.reply("you need **Manage Server** permission.").catch(() => null); break;
+          }
+          const sub2 = args[0]?.toLowerCase();
+          if (sub2 === "off") {
+            setGuildSettings(message.guildId!, { starboardChannelId: undefined });
+            await message.reply("starboard disabled.").catch(() => null); break;
+          }
+          const ch2 = message.mentions.channels.first();
+          const threshold2 = parseInt(args.find((a) => /^\d+$/.test(a)) ?? "3") || 3;
+          if (!ch2) { await message.reply("usage: `,starboard #channel [threshold]`  or `,starboard off`").catch(() => null); break; }
+          setGuildSettings(message.guildId!, { starboardChannelId: ch2.id, starboardThreshold: threshold2 });
+          await message.reply(`starboard set to ${ch2} — threshold: **${threshold2}** ⭐`).catch(() => null); break;
+        }
+        case "antiraid": {
+          if (!message.member?.permissions.has(PermissionFlagsBits.ManageGuild)) {
+            await message.reply("you need **Manage Server** permission.").catch(() => null); break;
+          }
+          const sub3 = args[0]?.toLowerCase();
+          if (sub3 === "off" || sub3 === "disable") {
+            setGuildSettings(message.guildId!, { antiRaid: undefined });
+            await message.reply("anti-raid disabled.").catch(() => null); break;
+          }
+          if (sub3 === "on" || sub3 === "enable") {
+            const threshold3 = parseInt(args[1]) || 10;
+            const windowSec = parseInt(args[2]) || 10;
+            const action3 = (["kick","ban","lockdown"].includes(args[3]?.toLowerCase()) ? args[3].toLowerCase() : "kick") as "kick"|"ban"|"lockdown";
+            setGuildSettings(message.guildId!, { antiRaid: { enabled: true, threshold: threshold3, windowMs: windowSec * 1000, action: action3 } });
+            await message.reply(`anti-raid **enabled** — **${threshold3}** joins in **${windowSec}s** triggers **${action3}**.`).catch(() => null); break;
+          }
+          await message.reply("usage: `,antiraid on <threshold> <windowSecs> <kick|ban|lockdown>`  or `,antiraid off`").catch(() => null);
+          break;
+        }
 
         // Music
         case "play": case "p":                    await handlePlay(message, args); break;

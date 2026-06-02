@@ -11,6 +11,10 @@ import {
   PartialMessage,
   Presence,
   VoiceState,
+  MessageReaction,
+  PartialMessageReaction,
+  User,
+  PartialUser,
 } from "discord.js";
 import { BotClient, Command } from "./types.js";
 import { setClient } from "./client.js";
@@ -24,6 +28,8 @@ import { event as presenceUpdateEvent } from "./events/presenceUpdate.js";
 import { event as voiceStateUpdateEvent } from "./events/voiceStateUpdate.js";
 import { event as messageDeleteEvent } from "./events/messageDelete.js";
 import { event as messageCreateEvent } from "./events/messageCreate.js";
+import { event as messageUpdateEvent } from "./events/messageUpdate.js";
+import { event as messageReactionAddEvent } from "./events/messageReactionAdd.js";
 
 export function createBot(): BotClient {
   const client = new Client({
@@ -35,8 +41,9 @@ export function createBot(): BotClient {
       GatewayIntentBits.GuildPresences,
       GatewayIntentBits.GuildVoiceStates,
       GatewayIntentBits.MessageContent,
+      GatewayIntentBits.GuildMessageReactions,
     ],
-    partials: [Partials.GuildMember, Partials.Message],
+    partials: [Partials.GuildMember, Partials.Message, Partials.Channel, Partials.Reaction],
   }) as BotClient;
 
   client.commands = new Collection<string, Command>();
@@ -52,6 +59,8 @@ export function createBot(): BotClient {
   client.on(Events.VoiceStateUpdate, (old: VoiceState, next: VoiceState) => voiceStateUpdateEvent.execute(old, next));
   client.on(Events.MessageDelete, (msg: Message | PartialMessage) => messageDeleteEvent.execute(msg));
   client.on(Events.MessageCreate, (msg: Message) => messageCreateEvent.execute(msg));
+  client.on(Events.MessageUpdate, (oldMsg: Message | PartialMessage, newMsg: Message | PartialMessage) => messageUpdateEvent.execute(oldMsg, newMsg));
+  client.on(Events.MessageReactionAdd, (reaction: MessageReaction | PartialMessageReaction, user: User | PartialUser) => messageReactionAddEvent.execute(reaction, user));
 
   return client;
 }

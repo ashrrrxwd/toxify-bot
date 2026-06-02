@@ -11,9 +11,11 @@ import {
   getVoicemasterOwner, getBJGame, deleteBJGame, setEconomyUser, getEconomyUser,
   getTopUsers, getMessageStats, getVoiceStats, getUserXP, getXpProgress,
   getMessageRank, getVoiceRank, getMessageDailyHistory, getVoiceDailyHistory,
-  getGuildSettings,
+  getGuildSettings, updateTicket,
 } from "../store.js";
 import { handleTTTButton } from "../commands/prefix/tictactoe.js";
+import { openTicket, closeTicket } from "../commands/prefix/ticket.js";
+import { handleReactRoleButton } from "../commands/prefix/reactroles.js";
 import {
   statsRow, buildMessagesEmbed, buildVoiceEmbed, buildLBEmbed, buildOverviewEmbed, fmtVoice,
 } from "../commands/prefix/stats.js";
@@ -434,6 +436,43 @@ export const event = {
       // Giveaway buttons
       if (customId.startsWith("ga_")) {
         try { await handleGiveawayButton(btn); } catch (err) { logger.warn({ err }, "Giveaway button error"); }
+        return;
+      }
+
+      // Reaction Roles
+      if (customId.startsWith("rr_")) {
+        try { await handleReactRoleButton(btn); } catch (err) { logger.warn({ err }, "ReactRole button error"); }
+        return;
+      }
+
+      // Ticket buttons
+      if (customId === "ticket_open") {
+        const guild = interaction.guild;
+        if (!guild) return;
+        const ch = await openTicket(guild.id, guild, btn.user.id, btn.user.username);
+        if (!ch) {
+          await btn.reply({ content: "you already have an open ticket or the ticket system isn't configured.", ephemeral: true });
+        } else {
+          await btn.reply({ content: `your ticket has been created: ${ch}`, ephemeral: true });
+        }
+        return;
+      }
+
+      if (customId.startsWith("ticket_close_")) {
+        const chId = customId.replace("ticket_close_", "");
+        const guild = interaction.guild;
+        if (!guild) return;
+        const ch = guild.channels.cache.get(chId);
+        if (!ch) { await btn.reply({ content: "ticket channel not found.", ephemeral: true }); return; }
+        await btn.deferUpdate().catch(() => null);
+        await closeTicket(ch as any, btn.user.tag, guild);
+        return;
+      }
+
+      if (customId.startsWith("ticket_claim_")) {
+        const chId = customId.replace("ticket_claim_", "");
+        updateTicket(chId, { claimedBy: btn.user.id });
+        await btn.reply({ content: `${btn.user} claimed this ticket.` });
         return;
       }
 

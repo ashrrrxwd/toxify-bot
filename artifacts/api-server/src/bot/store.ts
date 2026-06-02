@@ -1,4 +1,4 @@
-import { GuildSettings, EconomyUser, Warning, Giveaway, SnipedMessage, UserXP, MessageStat, VoiceSession } from "./types.js";
+import { GuildSettings, EconomyUser, Warning, Giveaway, SnipedMessage, UserXP, MessageStat, VoiceSession, EditedMessage, Reminder, ReactionRolePanel, Ticket } from "./types.js";
 
 const FOURTEEN_DAYS = 14 * 24 * 60 * 60 * 1000;
 
@@ -709,4 +709,167 @@ export function getBJGame(messageId: string): BlackjackGame | undefined {
 
 export function deleteBJGame(messageId: string): void {
   bjGames.delete(messageId);
+}
+
+// ── Edit Snipe ─────────────────────────────────────────────────────────────
+
+const editSniped = new Map<string, EditedMessage>();
+
+export function setEditSnipe(channelId: string, msg: EditedMessage): void {
+  editSniped.set(channelId, msg);
+}
+
+export function getEditSnipe(channelId: string): EditedMessage | undefined {
+  return editSniped.get(channelId);
+}
+
+export function clearEditSnipe(channelId: string): boolean {
+  return editSniped.delete(channelId);
+}
+
+// ── Reminders ──────────────────────────────────────────────────────────────
+
+const reminders = new Map<string, Reminder>();
+const reminderTimers = new Map<string, ReturnType<typeof setTimeout>>();
+let reminderCallback: ((r: Reminder) => void) | null = null;
+
+export function setReminderCallback(cb: (r: Reminder) => void): void {
+  reminderCallback = cb;
+}
+
+export function addReminder(r: Reminder): void {
+  reminders.set(r.id, r);
+  const delay = Math.max(0, r.remindAt - Date.now());
+  const timer = setTimeout(() => {
+    reminders.delete(r.id);
+    reminderTimers.delete(r.id);
+    if (reminderCallback) reminderCallback(r);
+  }, delay);
+  reminderTimers.set(r.id, timer);
+}
+
+export function getReminders(userId: string, guildId: string): Reminder[] {
+  return [...reminders.values()].filter((r) => r.userId === userId && r.guildId === guildId);
+}
+
+export function deleteReminder(id: string, userId: string): boolean {
+  const r = reminders.get(id);
+  if (!r || r.userId !== userId) return false;
+  reminders.delete(id);
+  const t = reminderTimers.get(id);
+  if (t) { clearTimeout(t); reminderTimers.delete(id); }
+  return true;
+}
+
+// ── Starboard ──────────────────────────────────────────────────────────────
+
+// key: `${guildId}:${messageId}` → Set of userIds who starred
+const starboardStars = new Map<string, Set<string>>();
+// key: `${guildId}:${messageId}` → starboard messageId (to avoid duplicates)
+const starboardPosted = new Map<string, string>();
+
+export function addStar(guildId: string, messageId: string, userId: string): number {
+  const key = `${guildId}:${messageId}`;
+  if (!starboardStars.has(key)) starboardStars.set(key, new Set());
+  starboardStars.get(key)!.add(userId);
+  return starboardStars.get(key)!.size;
+}
+
+export function removeStar(guildId: string, messageId: string, userId: string): number {
+  const key = `${guildId}:${messageId}`;
+  starboardStars.get(key)?.delete(userId);
+  return starboardStars.get(key)?.size ?? 0;
+}
+
+export function getStarCount(guildId: string, messageId: string): number {
+  return starboardStars.get(`${guildId}:${messageId}`)?.size ?? 0;
+}
+
+export function getStarboardPosted(guildId: string, messageId: string): string | undefined {
+  return starboardPosted.get(`${guildId}:${messageId}`);
+}
+
+export function setStarboardPosted(guildId: string, messageId: string, starboardMsgId: string): void {
+  starboardPosted.set(`${guildId}:${messageId}`, starboardMsgId);
+}
+
+// ── Reaction Role Panels ───────────────────────────────────────────────────
+
+const reactionRolePanels = new Map<string, ReactionRolePanel>();
+
+export function setReactionRolePanel(guildId: string, messageId: string, panel: ReactionRolePanel): void {
+  reactionRolePanels.set(`${guildId}:${messageId}`, panel);
+}
+
+export function getReactionRolePanel(guildId: string, messageId: string): ReactionRolePanel | undefined {
+  return reactionRolePanels.get(`${guildId}:${messageId}`);
+}
+
+export function deleteReactionRolePanel(guildId: string, messageId: string): boolean {
+  return reactionRolePanels.delete(`${guildId}:${messageId}`);
+}
+
+export function getGuildReactionRolePanels(guildId: string): ReactionRolePanel[] {
+  return [...reactionRolePanels.entries()]
+    .filter(([k]) => k.startsWith(`${guildId}:`))
+    .map(([, v]) => v);
+}
+
+// ── Tickets ────────────────────────────────────────────────────────────────
+
+const tickets = new Map<string, Ticket>(); // key: channelId
+let ticketCounter = new Map<string, number>(); // key: guildId -> count
+
+export function createTicket(t: Ticket): void {
+  tickets.set(t.channelId, t);
+  ticketCounter.set(t.guildId, (ticketCounter.get(t.guildId) ?? 0) + 1);
+}
+
+export function getTicket(channelId: string): Ticket | undefined {
+  return tickets.get(channelId);
+}
+
+export function updateTicket(channelId: string, changes: Partial<Ticket>): void {
+  const t = tickets.get(channelId);
+  if (t) tickets.set(channelId, { ...t, ...changes });
+}
+
+export function deleteTicket(channelId: string): void {
+  tickets.delete(channelId);
+}
+
+export function getGuildTickets(guildId: string, openOnly = false): Ticket[] {
+  return [...tickets.values()].filter((t) => t.guildId === guildId && (!openOnly || !t.closed));
+}
+
+export function getTicketNumber(guildId: string): number {
+  return ticketCounter.get(guildId) ?? 0;
+}
+
+// ── Anti-Raid Tracking ─────────────────────────────────────────────────────
+
+const antiRaidJoins = new Map<string, number[]>(); // guildId -> join timestamps
+
+export function recordJoin(guildId: string): number[] {
+  const now = Date.now();
+  const joins = (antiRaidJoins.get(guildId) ?? []).filter((t) => now - t < 10_000);
+  joins.push(now);
+  antiRaidJoins.set(guildId, joins);
+  return joins;
+}
+
+// ── Automod Spam Tracking ──────────────────────────────────────────────────
+
+const spamTracker = new Map<string, { count: number; resetAt: number }>();
+
+export function trackSpam(guildId: string, userId: string): number {
+  const key = `${guildId}:${userId}`;
+  const now = Date.now();
+  const entry = spamTracker.get(key);
+  if (!entry || now > entry.resetAt) {
+    spamTracker.set(key, { count: 1, resetAt: now + 5000 });
+    return 1;
+  }
+  entry.count++;
+  return entry.count;
 }

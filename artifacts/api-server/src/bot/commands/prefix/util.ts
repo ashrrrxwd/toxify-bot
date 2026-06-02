@@ -1,5 +1,6 @@
-import { Message, EmbedBuilder, PermissionFlagsBits, TextChannel } from "discord.js";
-import { getGuildSettings, setGuildSettings, getSnipe, clearSnipe } from "../../store.js";
+import { Message, EmbedBuilder, PermissionFlagsBits, TextChannel, GuildEmoji } from "discord.js";
+import { getGuildSettings, setGuildSettings, getSnipe, clearSnipe, getEditSnipe, clearEditSnipe, addReminder, getReminders, deleteReminder } from "../../store.js";
+import { randomUUID } from "crypto";
 
 const C = { main: 0x2b2d31, blue: 0x3b82f6, purple: 0x6c5ce7, gold: 0xf0b132, grey: 0x4e5058, green: 0x27ae60 };
 
@@ -308,4 +309,146 @@ export async function handlePoll(message: Message, args: string[]): Promise<void
     await poll.react("👎").catch(() => null);
     await poll.react("🤷").catch(() => null);
   }
+}
+
+// ── ,es (edit snipe) ───────────────────────────────────────────────────────
+
+export async function handleEditSnipe(message: Message): Promise<void> {
+  const snipe = getEditSnipe(message.channelId);
+  if (!snipe) { await reply(message, "nothing to edit-snipe in this channel."); return; }
+  await reply(message, {
+    embeds: [new EmbedBuilder().setColor(0x3b82f6)
+      .setAuthor({ name: snipe.authorTag, iconURL: snipe.authorAvatar })
+      .addFields(
+        { name: "before", value: snipe.before.slice(0, 1024) },
+        { name: "after",  value: snipe.after.slice(0, 1024)  },
+      )
+      .setFooter({ text: `edited ${snipe.editedAt.toLocaleTimeString()}` })
+      .setTimestamp(snipe.editedAt)],
+  });
+}
+
+export async function handleClearEditSnipe(message: Message): Promise<void> {
+  const had = clearEditSnipe(message.channelId);
+  await reply(message, had ? "edit snipe cleared." : "nothing to clear.");
+}
+
+// ── ,steal ─────────────────────────────────────────────────────────────────
+
+export async function handleSteal(message: Message, args: string[]): Promise<void> {
+  if (!message.member?.permissions.has(PermissionFlagsBits.ManageEmojisAndStickers)) {
+    await reply(message, "you need **Manage Emojis** permission."); return;
+  }
+  if (!message.guild) return;
+  const raw = args[0];
+  if (!raw) { await reply(message, "usage: `,steal <emoji> [name]`"); return; }
+
+  // Custom emoji: <:name:id> or <a:name:id>
+  const match = raw.match(/^<(a?):([^:]+):(\d+)>$/);
+  if (!match) { await reply(message, "please provide a custom emoji (not a default unicode one)."); return; }
+
+  const animated = match[1] === "a";
+  const emojiName = args[1] ?? match[2];
+  const emojiId = match[3];
+  const url = `https://cdn.discordapp.com/emojis/${emojiId}.${animated ? "gif" : "png"}`;
+
+  try {
+    const created = await message.guild.emojis.create({ attachment: url, name: emojiName });
+    await reply(message, {
+      embeds: [new EmbedBuilder().setColor(0x27ae60)
+        .setDescription(`${created} stolen as \`:${created.name}:\``)
+        .setThumbnail(created.imageURL())
+        .setTimestamp()],
+    });
+  } catch (err: any) {
+    await reply(message, `failed to steal emoji — ${err?.message ?? "unknown error"}`);
+  }
+}
+
+// ── ,calc ──────────────────────────────────────────────────────────────────
+
+export async function handleCalc(message: Message, args: string[]): Promise<void> {
+  const expr = args.join(" ");
+  if (!expr) { await reply(message, "usage: `,calc <expression>`"); return; }
+  // Safe evaluation: only allow numbers and operators
+  if (!/^[\d\s+\-*/%.()^]+$/.test(expr)) {
+    await reply(message, "invalid expression — only numbers and `+ - * / % . ( )` allowed."); return;
+  }
+  try {
+    // Replace ^ with ** for exponentiation
+    const safe = expr.replace(/\^/g, "**");
+    // eslint-disable-next-line no-new-func
+    const result = new Function(`"use strict"; return (${safe})`)();
+    if (typeof result !== "number" || !isFinite(result)) throw new Error("NaN");
+    await reply(message, {
+      embeds: [new EmbedBuilder().setColor(0x2b2d31)
+        .addFields(
+          { name: "expression", value: `\`${expr}\``, inline: true },
+          { name: "result",     value: `\`${result}\``, inline: true },
+        ).setTimestamp()],
+    });
+  } catch {
+    await reply(message, "invalid expression.");
+  }
+}
+
+// ── ,rolecolor ─────────────────────────────────────────────────────────────
+
+export async function handleRolecolor(message: Message, args: string[]): Promise<void> {
+  if (!message.member?.permissions.has(PermissionFlagsBits.ManageRoles)) {
+    await reply(message, "you need **Manage Roles** permission."); return;
+  }
+  const role = message.mentions.roles.first();
+  const hex = args.find((a) => /^#?[0-9a-fA-F]{6}$/.test(a));
+  if (!role || !hex) { await reply(message, "usage: `,rolecolor @role #RRGGBB`"); return; }
+  if (role.managed) { await reply(message, "cannot edit managed roles."); return; }
+  const color = parseInt(hex.replace("#", ""), 16);
+  await role.setColor(color, `Color changed by ${message.author.tag}`);
+  await reply(message, {
+    embeds: [new EmbedBuilder().setColor(color)
+      .setDescription(`**${role.name}** color set to \`#${color.toString(16).padStart(6, "0").toUpperCase()}\``)
+      .setTimestamp()],
+  });
+}
+
+// ── ,remind ────────────────────────────────────────────────────────────────
+
+function parseDurationMs(str: string): number | null {
+  const match = str.match(/^(\d+)(s|m|h|d)$/i);
+  if (!match) return null;
+  const n = parseInt(match[1]);
+  const unit = match[2].toLowerCase();
+  return n * ({ s: 1000, m: 60000, h: 3600000, d: 86400000 }[unit] ?? 0);
+}
+
+export async function handleRemind(message: Message, args: string[]): Promise<void> {
+  if (!message.guildId) return;
+  const durStr = args[0];
+  const text = args.slice(1).join(" ");
+  if (!durStr || !text) { await reply(message, "usage: `,remind <duration> <message>`  e.g. `,remind 1h go to gym`"); return; }
+  const ms = parseDurationMs(durStr);
+  if (!ms || ms < 5000 || ms > 30 * 24 * 3600000) { await reply(message, "invalid duration — use `30s`–`30d`."); return; }
+
+  const id = randomUUID().slice(0, 8);
+  addReminder({ id, userId: message.author.id, channelId: message.channelId, guildId: message.guildId, message: text, remindAt: Date.now() + ms });
+  const ts = Math.floor((Date.now() + ms) / 1000);
+  await reply(message, `✅ I'll remind you <t:${ts}:R> — \`${text}\`  (\`id: ${id}\`)`);
+}
+
+export async function handleReminders(message: Message): Promise<void> {
+  if (!message.guildId) return;
+  const list = getReminders(message.author.id, message.guildId);
+  if (!list.length) { await reply(message, "you have no active reminders."); return; }
+  const lines = list.map((r) => `\`${r.id}\`  <t:${Math.floor(r.remindAt / 1000)}:R>  —  ${r.message}`);
+  await reply(message, {
+    embeds: [new EmbedBuilder().setColor(0x3b82f6).setTitle("your reminders").setDescription(lines.join("\n")).setTimestamp()],
+  });
+}
+
+export async function handleDelReminder(message: Message, args: string[]): Promise<void> {
+  if (!message.guildId) return;
+  const id = args[0];
+  if (!id) { await reply(message, "usage: `,delreminder <id>`"); return; }
+  const deleted = deleteReminder(id, message.author.id);
+  await reply(message, deleted ? `reminder \`${id}\` deleted.` : "reminder not found or doesn't belong to you.");
 }

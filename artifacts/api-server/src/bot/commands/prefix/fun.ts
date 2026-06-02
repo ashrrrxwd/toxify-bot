@@ -325,3 +325,32 @@ export async function handleDare(message: Message): Promise<void> {
     embeds: [new EmbedBuilder().setColor(C.red).setDescription(d).setFooter({ text: "dare" }).setTimestamp()]
   });
 }
+
+// ── ,urban ─────────────────────────────────────────────────────────────────
+
+export async function handleUrban(message: Message, args: string[]): Promise<void> {
+  const query = args.join(" ");
+  if (!query) { await reply(message, "usage: `,urban <term>`"); return; }
+  try {
+    const res = await fetch(`https://api.urbandictionary.com/v0/define?term=${encodeURIComponent(query)}`);
+    const data = await res.json() as any;
+    const entry = data.list?.[0];
+    if (!entry) { await reply(message, `no Urban Dictionary results for **${query}**.`); return; }
+    const clean = (s: string) => s.replace(/\[([^\]]+)\]/g, "$1").slice(0, 1024);
+    await reply(message, {
+      embeds: [new EmbedBuilder().setColor(0x1d2439)
+        .setAuthor({ name: "Urban Dictionary", iconURL: "https://i.imgur.com/VFXr0ID.jpg", url: entry.permalink })
+        .setTitle(entry.word)
+        .setURL(entry.permalink)
+        .setDescription(clean(entry.definition))
+        .addFields(
+          { name: "example", value: clean(entry.example) || "—" },
+          { name: "👍", value: entry.thumbs_up.toLocaleString(), inline: true },
+          { name: "👎", value: entry.thumbs_down.toLocaleString(), inline: true },
+        )
+        .setFooter({ text: `by ${entry.author}` }).setTimestamp(new Date(entry.written_on))],
+    });
+  } catch {
+    await reply(message, "failed to fetch Urban Dictionary.");
+  }
+}

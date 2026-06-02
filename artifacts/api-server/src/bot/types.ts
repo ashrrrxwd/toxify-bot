@@ -20,6 +20,23 @@ export interface BotClient extends Client {
   cooldowns: Collection<string, Collection<string, number>>;
 }
 
+export interface AutoModConfig {
+  antiSpam: boolean;
+  antiInvite: boolean;
+  antiLinks: boolean;
+  badWords: string[];
+  ignoredChannels: string[];
+  ignoredRoles: string[];
+  spamThreshold: number;   // messages per 5s before action
+}
+
+export interface AntiRaidConfig {
+  enabled: boolean;
+  threshold: number;   // joins within window
+  windowMs: number;    // time window ms
+  action: "kick" | "ban" | "lockdown";
+}
+
 export interface GuildSettings {
   guildId: string;
   prefix: string;
@@ -36,6 +53,57 @@ export interface GuildSettings {
   voicemasterCategoryId?: string;
   voicemasterInterfaceChannelId?: string;
   levelUpChannelId?: string;
+  // Server logging
+  serverLogChannelId?: string;
+  // Starboard
+  starboardChannelId?: string;
+  starboardThreshold?: number;
+  // Automod
+  automod?: AutoModConfig;
+  // Anti-raid
+  antiRaid?: AntiRaidConfig;
+  // Tickets
+  ticketCategoryId?: string;
+  ticketLogChannelId?: string;
+  ticketPanelMessageId?: string;
+  ticketPanelChannelId?: string;
+}
+
+export interface EditedMessage {
+  before: string;
+  after: string;
+  authorTag: string;
+  authorAvatar: string;
+  channelId: string;
+  messageUrl: string;
+  editedAt: Date;
+}
+
+export interface Reminder {
+  id: string;
+  userId: string;
+  channelId: string;
+  guildId: string;
+  message: string;
+  remindAt: number;
+}
+
+export interface ReactionRolePanel {
+  messageId: string;
+  channelId: string;
+  guildId: string;
+  title: string;
+  roles: { emoji: string; roleId: string; label?: string }[];
+}
+
+export interface Ticket {
+  id: string;
+  channelId: string;
+  guildId: string;
+  userId: string;
+  createdAt: Date;
+  closed: boolean;
+  claimedBy?: string;
 }
 
 export interface EconomyUser {

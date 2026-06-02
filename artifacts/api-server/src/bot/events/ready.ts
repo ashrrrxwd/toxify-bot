@@ -1,6 +1,6 @@
 import { Events, Client, ActivityType, ChannelType, EmbedBuilder, TextChannel } from "discord.js";
 import { logger } from "../../lib/logger.js";
-import { addXP, getGuildSettings } from "../store.js";
+import { addXP, getGuildSettings, setReminderCallback } from "../store.js";
 
 // ── Status rotation ───────────────────────────────────────────────────────
 
@@ -77,6 +77,20 @@ export const event = {
     };
     rotate();
     setInterval(rotate, 30_000);
+
+    // Set up reminder delivery callback
+    setReminderCallback(async (reminder) => {
+      try {
+        const ch = client.channels.cache.get(reminder.channelId) as TextChannel | undefined;
+        if (ch) {
+          await ch.send({
+            content: `<@${reminder.userId}> ⏰ reminder: **${reminder.message}**`,
+          });
+        }
+      } catch (err) {
+        logger.warn({ err }, "Failed to deliver reminder");
+      }
+    });
 
     // Voice XP tick — offset by 10 s so it doesn't fire at the same time as status rotation
     setTimeout(() => {
