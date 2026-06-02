@@ -1,13 +1,15 @@
 import {
   Events, Interaction, ModalBuilder, TextInputBuilder, TextInputStyle,
   ActionRowBuilder, StringSelectMenuBuilder, ButtonInteraction, VoiceChannel,
-  EmbedBuilder, ButtonBuilder, ButtonStyle, AttachmentBuilder,
+  EmbedBuilder, ButtonBuilder, ButtonStyle, AttachmentBuilder, StringSelectMenuInteraction,
 } from "discord.js";
+import { buildCategoryEmbed, helpSelectMenu, type Category } from "../commands/prefix/help.js";
 import { execute as executeCommands } from "../commands/slash/commands.js";
 import {
   getVoicemasterOwner, getBJGame, deleteBJGame, setEconomyUser, getEconomyUser,
   getTopUsers, getMessageStats, getVoiceStats, getUserXP, getXpProgress,
   getMessageRank, getVoiceRank, getMessageDailyHistory, getVoiceDailyHistory,
+  getGuildSettings,
 } from "../store.js";
 import { handleTTTButton } from "../commands/prefix/tictactoe.js";
 import {
@@ -487,6 +489,20 @@ export const event = {
         logger.warn({ err }, "VoiceMaster modal error");
         await interaction.reply({ content: "failed to apply change.", ephemeral: true });
       }
+      return;
+    }
+
+    // ── Select menu (Help categories) ──────────────────────────────────────
+    if (interaction.isStringSelectMenu() && interaction.customId === "help_cat") {
+      const sel = interaction as StringSelectMenuInteraction;
+      const category = sel.values[0] as Category;
+      const guildId = sel.guildId ?? "";
+      const settings = guildId ? getGuildSettings(guildId) : null;
+      const prefix = settings?.prefix ?? ",";
+      const botName = sel.client.user?.username ?? "bot";
+      const avatarURL = sel.client.user?.displayAvatarURL() ?? undefined;
+      const embed = buildCategoryEmbed(category, prefix, botName, avatarURL);
+      await sel.update({ embeds: [embed], components: [helpSelectMenu(category)] });
       return;
     }
 

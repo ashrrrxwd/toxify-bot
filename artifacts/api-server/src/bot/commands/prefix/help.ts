@@ -1,0 +1,145 @@
+import {
+  EmbedBuilder, ActionRowBuilder, StringSelectMenuBuilder, StringSelectMenuOptionBuilder,
+} from "discord.js";
+
+export const CATEGORIES = [
+  { value: "moderation", label: "Moderation",      emoji: "🔨", description: "ban, kick, mute, warn, purge…"        },
+  { value: "economy",    label: "Economy",          emoji: "💰", description: "balance, daily, work, rob, shop…"     },
+  { value: "games",      label: "Games",            emoji: "🎮", description: "blackjack, tictactoe, slots, rps…"    },
+  { value: "fun",        label: "Fun",              emoji: "🎉", description: "8ball, pp, iq, mock, uwu, ship…"      },
+  { value: "leveling",   label: "Leveling & Stats", emoji: "⭐", description: "rank, xp leaderboard, stats card…"   },
+  { value: "giveaway",   label: "Giveaway",         emoji: "🎁", description: "start, end, reroll, list…"           },
+  { value: "utility",    label: "Utility",          emoji: "🔧", description: "userinfo, avatar, ping, snipe, poll…" },
+  { value: "setup",      label: "Setup & Custom",   emoji: "⚙️", description: "welcome, autorole, prefix, voicemaster…" },
+] as const;
+
+export type Category = (typeof CATEGORIES)[number]["value"];
+
+export function helpSelectMenu(active?: Category): ActionRowBuilder<StringSelectMenuBuilder> {
+  const menu = new StringSelectMenuBuilder()
+    .setCustomId("help_cat")
+    .setPlaceholder("choose a category…")
+    .addOptions(
+      CATEGORIES.map((c) =>
+        new StringSelectMenuOptionBuilder()
+          .setValue(c.value)
+          .setLabel(c.label)
+          .setEmoji(c.emoji)
+          .setDescription(c.description)
+          .setDefault(c.value === active)
+      )
+    );
+  return new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(menu);
+}
+
+export function buildLandingEmbed(botName: string, prefix: string, avatarURL: string | undefined): EmbedBuilder {
+  return new EmbedBuilder()
+    .setColor(0x2b2d31)
+    .setAuthor({ name: `${botName}  •  prefix: ${prefix}`, iconURL: avatarURL })
+    .setDescription(
+      CATEGORIES.map((c) => `${c.emoji}  **${c.label}** — ${c.description}`).join("\n")
+    )
+    .setFooter({ text: "select a category below to view commands" })
+    .setTimestamp();
+}
+
+export function buildCategoryEmbed(category: Category, prefix: string, botName: string, avatarURL: string | undefined): EmbedBuilder {
+  const p = prefix;
+  const c = CATEGORIES.find((x) => x.value === category)!;
+
+  const fields: Record<Category, { name: string; lines: string[] }> = {
+    moderation: {
+      name: "🔨 Moderation",
+      lines: [
+        `\`${p}ban @user [reason]\`  •  \`${p}kick @user [reason]\`  •  \`${p}unban <id>\``,
+        `\`${p}mute @user <dur> [reason]\`  •  \`${p}unmute @user\``,
+        `\`${p}softban @user\`  •  \`${p}tempban @user <dur>\``,
+        `\`${p}warn @user <reason>\`  •  \`${p}warnings [@user]\``,
+        `\`${p}purge <1-100>\`  •  \`${p}slowmode <secs>\``,
+        `\`${p}lock\`  •  \`${p}unlock\`  •  \`${p}nick @user <name>\`  •  \`${p}dehoist\``,
+      ],
+    },
+    economy: {
+      name: "💰 Economy",
+      lines: [
+        `\`${p}balance [@user]\`  •  \`${p}daily\`  •  \`${p}work\``,
+        `\`${p}deposit <amt|all>\`  •  \`${p}withdraw <amt|all>\``,
+        `\`${p}rob @user\`  •  \`${p}give @user <amt>\``,
+        `\`${p}leaderboard\`  •  \`${p}shop\`  •  \`${p}buy <item>\`  •  \`${p}inventory\``,
+      ],
+    },
+    games: {
+      name: "🎮 Games",
+      lines: [
+        `\`${p}blackjack <bet>\` — hit or stand against the dealer`,
+        `\`${p}tictactoe @user\` — classic 3×3 board with buttons`,
+        `\`${p}coinflip <h|t> [bet]\` — flip a coin`,
+        `\`${p}slots <bet>\` — spin the slot machine`,
+        `\`${p}rps <r|p|s>\` — rock paper scissors`,
+      ],
+    },
+    fun: {
+      name: "🎉 Fun",
+      lines: [
+        `\`${p}8ball <question>\`  •  \`${p}joke\`  •  \`${p}fact\``,
+        `\`${p}wyr\`  •  \`${p}truth\`  •  \`${p}dare\``,
+        `\`${p}pp [@user]\`  •  \`${p}iq [@user]\`  •  \`${p}gay [@user]\``,
+        `\`${p}ship @user1 @user2\`  •  \`${p}rate <thing>\``,
+        `\`${p}mock <text>\`  •  \`${p}reverse <text>\`  •  \`${p}uwu <text>\`  •  \`${p}clap <text>\``,
+      ],
+    },
+    leveling: {
+      name: "⭐ Leveling & Stats",
+      lines: [
+        `\`${p}rank [@user]\` — level card with XP progress bar`,
+        `\`${p}xplb\` — server XP leaderboard`,
+        `\`${p}stats [@user]\` — Statbot-style activity card with navigation`,
+        `\`${p}sstats\` — server overview stats`,
+      ],
+    },
+    giveaway: {
+      name: "🎁 Giveaway",
+      lines: [
+        `\`${p}gstart <dur> <winners> <prize>\` — start a giveaway`,
+        `\`${p}gend <messageID>\` — end a giveaway early`,
+        `\`${p}greroll <messageID>\` — reroll winners`,
+        `\`${p}glist\` — list active giveaways with end/reroll buttons`,
+      ],
+    },
+    utility: {
+      name: "🔧 Utility",
+      lines: [
+        `\`${p}userinfo [@user]\`  •  \`${p}serverinfo\`  •  \`${p}roleinfo @role\`  •  \`${p}botinfo\``,
+        `\`${p}avatar [@user]\`  •  \`${p}ping\`  •  \`${p}color <hex>\``,
+        `\`${p}snipe\` — last deleted message in channel`,
+        `\`${p}firstmessage [@user]\`  •  \`${p}poll <question> | opt1 | opt2…\``,
+        `\`${p}embed <title | desc>\`  •  \`${p}role add|remove @user @role\``,
+        `\`${p}afk [reason]\` — set AFK, auto-clears when you send a message`,
+      ],
+    },
+    setup: {
+      name: "⚙️ Setup & Custom",
+      lines: [
+        `\`${p}setup welcome #ch [msg]\` — welcome message`,
+        `\`${p}setup goodbye #ch [msg]\` — goodbye message`,
+        `\`${p}setup autorole @role\` — auto-assign role on join`,
+        `\`${p}setup modlog #ch\` — mod log channel`,
+        `\`${p}setup vanity <code> @role\` — vanity role`,
+        `\`${p}setup levelup #ch\` — level-up announcement channel`,
+        `\`${p}setup prefix <char>\` — change the bot prefix`,
+        `\`${p}setup voicemaster #ch\` — join-to-create voice channel`,
+        `\`${p}setup view\` — show current config`,
+        `\`${p}cc create|delete|list\` — custom text commands with \`{user}\` \`{server}\` placeholders`,
+        `\`${p}voicemaster setup\` — enable VoiceMaster with control panel`,
+      ],
+    },
+  };
+
+  const f = fields[category];
+  return new EmbedBuilder()
+    .setColor(0x2b2d31)
+    .setAuthor({ name: `${botName}  •  ${c.emoji} ${c.label}`, iconURL: avatarURL })
+    .setDescription(f.lines.join("\n"))
+    .setFooter({ text: `prefix: ${prefix}  •  use the menu to switch categories` })
+    .setTimestamp();
+}

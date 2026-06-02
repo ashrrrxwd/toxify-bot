@@ -1,4 +1,5 @@
 import { Events, Message, EmbedBuilder, TextChannel } from "discord.js";
+import { buildLandingEmbed, helpSelectMenu } from "../commands/prefix/help.js";
 import { getGuildSettings, addXP, isOnXPCooldown, setXPCooldown, logMessage, getCustomCommand } from "../store.js";
 import { handleBan, handleKick, handleMute, handleUnmute, handleWarn, handleWarnings, handlePurge, handleUnban, handleSlowmode, handleLock, handleUnlock, handleSoftban, handleTempban, handleNick, handleDehoist } from "../commands/prefix/mod.js";
 import { handleBalance, handleDaily, handleWork, handleDeposit, handleWithdraw, handleRob, handleLeaderboard, handleGive, handleShop, handleBuy, handleInventory, handleBlackjack } from "../commands/prefix/eco.js";
@@ -165,75 +166,12 @@ export const event = {
 
         // Help
         case "help": case "h": case "cmds": case "commands": {
-          const p = prefix;
-          const embed = new EmbedBuilder()
-            .setColor(0x2b2d31)
-            .setAuthor({
-              name: `${message.client.user?.username ?? "bot"}  •  prefix: ${p}`,
-              iconURL: message.client.user?.displayAvatarURL() ?? undefined,
-            })
-            .addFields(
-              {
-                name: "moderation",
-                value: [
-                  `\`${p}ban\` \`${p}kick\` \`${p}mute\` \`${p}unmute\` \`${p}warn\` \`${p}warnings\``,
-                  `\`${p}purge\` \`${p}unban\` \`${p}softban\` \`${p}tempban\` \`${p}slowmode\``,
-                  `\`${p}lock\` \`${p}unlock\` \`${p}nick\` \`${p}dehoist\``,
-                ].join("\n"),
-              },
-              {
-                name: "economy",
-                value: [
-                  `\`${p}balance\` \`${p}daily\` \`${p}work\` \`${p}deposit\` \`${p}withdraw\``,
-                  `\`${p}rob\` \`${p}give\` \`${p}leaderboard\` \`${p}shop\` \`${p}buy\` \`${p}inventory\``,
-                ].join("\n"),
-              },
-              {
-                name: "games",
-                value: [
-                  `\`${p}blackjack <bet>\` — hit or stand`,
-                  `\`${p}tictactoe @user\` — 3×3 board with buttons`,
-                  `\`${p}coinflip <h|t> [bet]\` \`${p}slots <bet>\` \`${p}rps <r|p|s>\``,
-                ].join("\n"),
-              },
-              {
-                name: "fun",
-                value: [
-                  `\`${p}8ball\` \`${p}pp\` \`${p}iq\` \`${p}gay\` \`${p}ship\` \`${p}rate\``,
-                  `\`${p}mock\` \`${p}reverse\` \`${p}uwu\` \`${p}clap\` \`${p}joke\` \`${p}fact\` \`${p}wyr\` \`${p}truth\` \`${p}dare\``,
-                ].join("\n"),
-              },
-              {
-                name: "leveling & stats",
-                value: [
-                  `\`${p}rank [@user]\` — level card  •  \`${p}xplb\` — xp leaderboard`,
-                  `\`${p}stats [@user]\` — activity stats  •  \`${p}sstats\` — server overview`,
-                ].join("\n"),
-              },
-              {
-                name: "giveaway",
-                value: `\`${p}gstart <dur> <winners> <prize>\`  \`${p}gend <id>\`  \`${p}greroll <id>\`  \`${p}glist\``,
-              },
-              {
-                name: "utility",
-                value: [
-                  `\`${p}userinfo\` \`${p}serverinfo\` \`${p}roleinfo\` \`${p}botinfo\` \`${p}avatar\``,
-                  `\`${p}ping\` \`${p}snipe\` \`${p}color\` \`${p}firstmessage\` \`${p}poll\` \`${p}embed\` \`${p}role\``,
-                  `\`${p}afk [reason]\` — goes afk, auto-clears when you chat`,
-                ].join("\n"),
-              },
-              {
-                name: "custom commands  /  voicemaster  /  setup",
-                value: [
-                  `\`${p}cc create|delete|list\` — custom text triggers with \`{user}\` \`{server}\` placeholders`,
-                  `\`${p}voicemaster setup\` — join-to-create voice + control panel`,
-                  `\`${p}setup welcome|goodbye|autorole|modlog|vanity|levelup|prefix|view\``,
-                ].join("\n"),
-              },
-            )
-            .setFooter({ text: `/${p.trim()}commands also works as a slash command` })
-            .setTimestamp();
-          await message.reply({ embeds: [embed] }).catch(() => null);
+          const botName = message.client.user?.username ?? "bot";
+          const avatarURL = message.client.user?.displayAvatarURL() ?? undefined;
+          await message.reply({
+            embeds: [buildLandingEmbed(botName, prefix, avatarURL)],
+            components: [helpSelectMenu()],
+          }).catch(() => null);
           break;
         }
 
