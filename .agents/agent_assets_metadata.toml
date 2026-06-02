@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "RsqNEzZiiMrVVBxE_2YcV"
+uri = "file://toxify-bot.zip"
+type = "unspecified"
+title = "toxify-bot — full project (run locally)"
