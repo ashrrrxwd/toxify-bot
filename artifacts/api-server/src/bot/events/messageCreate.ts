@@ -1,5 +1,5 @@
 import { Events, Message, EmbedBuilder, TextChannel, PermissionFlagsBits } from "discord.js";
-import { buildLandingEmbed, helpSelectMenu } from "../commands/prefix/help.js";
+import { buildLandingEmbed, helpSelectMenu, buildCategoryEmbed } from "../commands/prefix/help.js";
 import { getGuildSettings, setGuildSettings, addXP, isOnXPCooldown, setXPCooldown, logMessage, getCustomCommand, getLevelUpCaseRewards, addCase, getCaseTypeById, trackSpam } from "../store.js";
 import { handleBan, handleKick, handleMute, handleUnmute, handleWarn, handleWarnings, handlePurge, handleUnban, handleSlowmode, handleLock, handleUnlock, handleSoftban, handleTempban, handleNick, handleDehoist, handleNuke, handleHide, handleUnhide, handleImute, handleIunmute, handleVcmute, handleVcunmute, handleVcdeafen, handleVcundeafen, handleVckick, handleStrip, handleRoleall, handleUnroleall, handleBanlist, handleLockdown, handleUnlockdown } from "../commands/prefix/mod.js";
 import { handleBalance, handleDaily, handleWork, handleDeposit, handleWithdraw, handleRob, handleLeaderboard, handleGive, handleShop, handleBuy, handleInventory, handleBlackjack } from "../commands/prefix/eco.js";
@@ -392,6 +392,14 @@ export const event = {
           await message.reply({
             embeds: [buildLandingEmbed(botName, prefix, avatarURL)],
             components: [helpSelectMenu()],
+          }).catch(() => null);
+          break;
+        }
+        case "modhelp": case "mhelp": case "modcommands": {
+          const botName = message.client.user?.username ?? "bot";
+          const avatarURL = message.client.user?.displayAvatarURL() ?? undefined;
+          await message.reply({
+            embeds: [buildCategoryEmbed("moderation", prefix, botName, avatarURL)],
           }).catch(() => null);
           break;
         }
